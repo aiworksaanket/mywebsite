@@ -1,0 +1,50 @@
+---
+interface Props { before?: string; brand?: string; after?: string; lead?: string }
+const { before = '', brand = '', after = '', lead } = Astro.props;
+---
+<section class="ph bg-white" aria-labelledby="ph-title">
+  <div class="wrap ph-in">
+    <div class="ph-copy">
+      <h1 id="ph-title" class="t-hero ph-title" data-ph-title>
+        {before} {brand && <span class="blue">{brand}</span>} {after}
+      </h1>
+      {lead && <p class="p ph-lead" data-ph-fade>{lead}</p>}
+      <div class="ph-slot" data-ph-fade><slot /></div>
+    </div>
+    <div class="ph-art" aria-hidden="true">
+      <span class="ph-ring"></span>
+      <span class="ph-spin" data-ph-spin><span class="ph-dot"></span></span>
+      <span class="ph-core"></span>
+    </div>
+  </div>
+</section>
+
+<style>
+  .ph { padding-top: calc(var(--header-h) + var(--s6)); padding-bottom: var(--s5); border-bottom: 1px solid var(--line); }
+  .ph-in { display: grid; grid-template-columns: 1fr auto; gap: var(--s5); align-items: end; }
+  .ph-copy { display: grid; gap: var(--s4); }
+  .ph-title { max-width: 20ch; }
+  .ph-lead { max-width: 52ch; font-size: 1.05rem; }
+  .ph-slot:empty { display: none; }
+  .ph-art { position: relative; width: clamp(120px, 14vw, 200px); aspect-ratio: 1; margin-bottom: var(--s2); }
+  .ph-ring { position: absolute; inset: 0; border-radius: 50%; border: 1px solid var(--blue-2); opacity: 0.5; }
+  .ph-core { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--blue); }
+  .ph-spin { position: absolute; inset: 0; animation: ph-spin 14s linear infinite; }
+  .ph-dot { position: absolute; left: 50%; top: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--signal); }
+  @keyframes ph-spin { to { transform: rotate(360deg); } }
+  @media (max-width: 760px) {
+    .ph { padding-top: calc(var(--header-h) + var(--s5)); }
+    .ph-in { grid-template-columns: 1fr; }
+    .ph-art { display: none; }
+  }
+</style>
+
+<script>
+  import { gsap, reduceMotion, splitReveal, onRevealed } from '../scripts/motion';
+  splitReveal('[data-ph-title]', { immediate: true });
+  if (!reduceMotion()) {
+    const f = document.querySelectorAll('[data-ph-fade]');
+    gsap.set(f, { y: 30, opacity: 0 });
+    onRevealed(() => gsap.to(f, { y: 0, opacity: 1, duration: 0.9, ease: 'power3.out', stagger: 0.1, delay: 0.5, clearProps: 'transform,opacity' }));
+  }
+</script>

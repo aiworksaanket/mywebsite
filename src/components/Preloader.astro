@@ -1,0 +1,263 @@
+---
+// First-visit loader (blue panel, rising title, climbing progress dot) and the
+// page-to-page transition (blue panel sweeps in with the page name, white panel sweeps out).
+const words = ['Build', 'Automate', 'Market'];
+---
+<script is:inline>
+  (function () {
+    var d = document.documentElement;
+    var t = null;
+    try { t = sessionStorage.getItem('tk-transition'); } catch (e) {}
+    d.dataset.plMode = t ? 'page' : 'initial';
+    if (t) d.dataset.plTitle = t;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) d.dataset.plReduce = '1';
+    // Safety net: if scripts fail to load, never leave the loader covering the page.
+    setTimeout(function () {
+      if (window.__tkRevealed) return;
+      var el = document.querySelector('div[data-pl]');
+      if (el) el.style.display = 'none';
+      d.classList.remove('pl-lock');
+    }, 9000);
+  })();
+</script>
+
+<div class="pl is-active" data-pl aria-hidden="true">
+  <!-- initial site loader -->
+  <div class="pl-site">
+    <div class="pl-logo" data-pl-logo>
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="10" fill="none" stroke="#fff" stroke-width="1.6" />
+        <circle cx="16" cy="16" r="4" fill="#fff" />
+        <g class="pl-logo-spin"><circle cx="25" cy="9.5" r="2.8" fill="#f0582a" /></g>
+      </svg>
+    </div>
+    <div class="pl-progress" data-pl-progress role="status" aria-label="Loading site">
+      <p class="pl-ttl" data-pl-ttl>
+        {words.map((w) => <span class="pl-word"><span class="pl-word-in">{w}</span></span>)}
+      </p>
+      <div class="pl-line" data-pl-line>
+        <span class="pl-track"></span>
+        <span class="pl-val" data-pl-val>0%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- page transition -->
+  <div class="pl-pageset">
+    <div class="pl-base">
+      <div class="pl-logo pl-logo--base">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="10" fill="none" stroke="#003c97" stroke-width="1.6" />
+          <circle cx="16" cy="16" r="4" fill="#003c97" />
+          <g class="pl-logo-spin"><circle cx="25" cy="9.5" r="2.8" fill="#f0582a" /></g>
+        </svg>
+      </div>
+    </div>
+    <div class="pl-panel pl-panel--blue" data-pl-blue>
+      <div class="pl-content" data-pl-content>
+        <div class="pl-mask" data-pl-mask><p class="pl-page-ttl" data-pl-page-ttl></p></div>
+        <div class="pl-dots" data-pl-dots><span></span><span></span><span></span></div>
+      </div>
+    </div>
+    <div class="pl-panel pl-panel--white" data-pl-white></div>
+  </div>
+</div>
+<noscript><style>.pl { display: none !important; }</style></noscript>
+
+<style is:global>
+  .pl {
+    position: fixed; inset: 0; z-index: 10000; overflow: hidden; pointer-events: all;
+    height: 100vh; height: 100dvh; contain: layout paint;
+  }
+  .pl.is-done { visibility: hidden; pointer-events: none; }
+  html[data-pl-reduce] .pl { display: none; }
+  html.pl-lock, html.pl-lock body { overflow: hidden; }
+
+  .pl-site, .pl-pageset, .pl-base, .pl-panel, .pl-content { position: absolute; inset: 0; }
+  .pl-site { background: #0647a8; color: #fff; }
+  html[data-pl-mode='page'] .pl-site { display: none; }
+  html[data-pl-mode='initial'] .pl-pageset { display: none; }
+
+  .pl-logo { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; transform: translate(-50%, -50%); }
+  .pl-logo svg { width: 100%; height: 100%; overflow: visible; }
+  .pl-logo-spin { transform-origin: 16px 16px; animation: pl-spin 1.8s cubic-bezier(.65, 0, .35, 1) infinite; }
+  @keyframes pl-spin { to { transform: rotate(360deg); } }
+
+  .pl-progress { position: absolute; inset: 0; opacity: 0; }
+  .pl-ttl {
+    position: absolute; left: 90px; top: 80px; max-width: 620px; margin: 0;
+    font-family: var(--font); font-size: clamp(3rem, 1.4rem + 5.4vw, 6.5rem); font-weight: 400;
+    line-height: 0.92; letter-spacing: -0.03em; color: #fff;
+  }
+  .pl-word { display: block; }
+  .pl-word-in { display: inline-block; }
+  .pl-line { position: absolute; top: 0; left: 52%; width: 1px; height: 100%; }
+  .pl-track { position: absolute; inset: 0; width: 1px; background: rgb(255 255 255 / 0.3); }
+  .pl-val {
+    position: absolute; left: 0; bottom: 0; padding-left: 30px; line-height: 1; white-space: nowrap;
+    font-family: var(--font); font-weight: 600; font-size: 1rem; color: #fff; font-variant-numeric: tabular-nums;
+    will-change: transform;
+  }
+  .pl-val::before {
+    content: ''; position: absolute; left: -6px; top: 1px; width: 13px; height: 13px; border-radius: 50%; background: #315e9e;
+  }
+
+  .pl-base { background: #fff; }
+  .pl-panel { overflow: hidden; will-change: transform; }
+  .pl-panel--blue { background: #0647a8; color: #fff; z-index: 2; }
+  .pl-panel--white { background: #fff; z-index: 3; visibility: hidden; }
+  html[data-pl-mode='page'] .pl-panel--blue { transform: none; }
+  .pl-mask {
+    position: absolute; left: 4vw; top: 50%; transform: translateY(-50%); max-width: calc(100vw - 220px);
+    overflow: hidden; padding-right: 20px; clip-path: inset(0 0 0 0);
+  }
+  .pl-page-ttl {
+    margin: 0; white-space: nowrap; font-family: var(--font); font-weight: 400;
+    font-size: clamp(2.6rem, 1rem + 5.4vw, 6.5rem); letter-spacing: -0.03em; line-height: 1; color: #fff;
+  }
+  .pl-dots {
+    --s: 23px; --g: 13px; --shift: 14px;
+    position: absolute; right: 4vw; top: 50%; transform: translateY(-50%); display: flex; gap: var(--g);
+  }
+  .pl-dots span { width: var(--s); height: var(--s); border-radius: 50%; background: currentColor; animation: 1.2s cubic-bezier(.37, 0, .63, 1) infinite; }
+  .pl-dots span:nth-child(1) { animation-name: pl-d1; }
+  .pl-dots span:nth-child(2) { animation-name: pl-d2; }
+  .pl-dots span:nth-child(3) { animation-name: pl-d3; }
+  @keyframes pl-d1 { 0% { transform: none; } 22% { transform: translateX(calc(var(--shift) * -1)); } 45%, 100% { transform: none; } }
+  @keyframes pl-d2 { 0% { transform: none; } 22% { transform: translateX(calc(var(--shift) * -1)); } 45%, 55% { transform: none; } 78% { transform: translateX(var(--shift)); } 100% { transform: none; } }
+  @keyframes pl-d3 { 0%, 55% { transform: none; } 78% { transform: translateX(var(--shift)); } 100% { transform: none; } }
+
+  @media (max-width: 1440px) { .pl-ttl { left: 50px; top: 57px; } }
+  @media (max-width: 1024px) { .pl-ttl { left: 30px; top: 37px; } }
+  @media (max-width: 760px) {
+    .pl-ttl { left: 16px; top: 80px; }
+    .pl-line { left: auto; right: 65px; }
+    .pl-val { padding-left: 20px; }
+    .pl-mask { left: 20px; max-width: calc(100vw - 135px); }
+    .pl-dots { --s: 8px; --g: 7px; --shift: 9px; right: 20px; }
+  }
+</style>
+
+<script>
+  import { gsap } from 'gsap';
+  import { markRevealed } from '../scripts/motion';
+
+  const html = document.documentElement;
+  const root = document.querySelector<HTMLElement>('div[data-pl]')!;
+  const mode = html.dataset.plMode;
+  const reduce = !!html.dataset.plReduce;
+  try { sessionStorage.removeItem('tk-transition'); } catch {}
+
+  const finish = () => {
+    root.classList.add('is-done');
+    html.classList.remove('pl-lock');
+    (window as any).__lenis?.start();
+  };
+
+  const pageReady = () => new Promise<void>((resolve) => {
+    const fonts = (document as any).fonts?.ready ?? Promise.resolve();
+    const loaded = document.readyState === 'complete' ? Promise.resolve() : new Promise((r) => window.addEventListener('load', r, { once: true }));
+    Promise.all([fonts, loaded]).then(() => resolve());
+  });
+
+  if (reduce) {
+    finish();
+    markRevealed();
+  } else {
+    html.classList.add('pl-lock');
+    queueMicrotask(() => (window as any).__lenis?.stop());
+
+    if (mode === 'initial') {
+      const logo = root.querySelector('[data-pl-logo]');
+      const progress = root.querySelector('[data-pl-progress]');
+      const words = root.querySelectorAll<HTMLElement>('.pl-word-in');
+      const line = root.querySelector<HTMLElement>('[data-pl-line]')!;
+      const val = root.querySelector<HTMLElement>('[data-pl-val]')!;
+      const state = { v: 0 };
+      const paint = () => {
+        val.textContent = `${Math.round(state.v)}%`;
+        gsap.set(val, { y: -Math.max(0, line.offsetHeight - val.offsetHeight) * (state.v / 100) });
+      };
+      gsap.set(words, { y: 75, opacity: 0 });
+      const enter = gsap.timeline();
+      enter.to({}, { duration: 0.6 })
+        .to(logo, { autoAlpha: 0, duration: 0.25, ease: 'power2.out' })
+        .addLabel('progress')
+        .to(progress, { opacity: 1, duration: 0.1, ease: 'power2.out' }, 'progress')
+        .to(words, { y: 0, opacity: 1, duration: 0.9, ease: 'power2.out', stagger: 0.07 }, 'progress+=0.05')
+        .to(state, { v: 90, duration: 1.1, ease: 'none', onUpdate: paint }, 'progress');
+
+      Promise.all([pageReady(), new Promise((r) => enter.eventCallback('onComplete', r))]).then(() => {
+        const exit = gsap.timeline({ onComplete: finish });
+        exit.to(state, { v: 100, duration: 0.12, ease: 'none', onUpdate: paint })
+          .addLabel('reveal')
+          .to(words, { clipPath: 'inset(0 0 100% 0)', yPercent: -30, duration: 0.42, stagger: 0.07, ease: 'power3.inOut' }, 'reveal')
+          .to(line, { autoAlpha: 0, duration: 0.22, ease: 'power2.out' }, 'reveal+=0.08')
+          .fromTo(root, { clipPath: 'inset(0 0 0% 0)' }, { clipPath: 'inset(0 0 100% 0)', duration: 0.82, ease: 'power4.inOut' }, 'reveal+=0.18')
+          .call(markRevealed, undefined, 'reveal+=0.58');
+      });
+    } else {
+      // Arrived from an internal link: panel is already covering; sweep it away.
+      const title = root.querySelector<HTMLElement>('[data-pl-page-ttl]')!;
+      title.textContent = html.dataset.plTitle || '';
+      const white = root.querySelector('[data-pl-white]');
+      const mask = root.querySelector('[data-pl-mask]');
+      const dots = root.querySelector('[data-pl-dots]');
+      pageReady().then(() => {
+        const exit = gsap.timeline({ onComplete: finish });
+        exit.to({}, { duration: 0.25 })
+          .addLabel('white')
+          .fromTo(white, { x: 0, xPercent: 100, visibility: 'visible' }, { x: 0, xPercent: 0, duration: 0.8, ease: 'power4.inOut' }, 'white')
+          .to(mask, { clipPath: 'inset(0 100% 0 0)', duration: 0.58, ease: 'power3.inOut' }, 'white')
+          .to(dots, { autoAlpha: 0, duration: 0.22, ease: 'power2.out' }, 'white+=0.08')
+          .addLabel('reveal')
+          .to(root, { autoAlpha: 0, duration: 0.68, ease: 'power2.inOut' }, 'reveal')
+          .call(markRevealed, undefined, 'reveal+=0.4');
+      });
+    }
+  }
+
+  // Outgoing transition for internal links.
+  const titles: Record<string, string> = { '/': 'Home', '/services': 'Services', '/about': 'About us', '/work': 'Clients success', '/contact': 'Contact us' };
+  document.addEventListener('click', (e) => {
+    if (reduce || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = (e.target as HTMLElement).closest('a');
+    if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+    const url = new URL(a.href, location.href);
+    if (url.origin !== location.origin) return;
+    const path = url.pathname.replace(/\/$/, '') || '/';
+    const here = location.pathname.replace(/\/$/, '') || '/';
+    if (path === here) return; // same page (incl. #hash links)
+    e.preventDefault();
+    const name = titles[path] || a.textContent?.trim() || '';
+    try { sessionStorage.setItem('tk-transition', name); } catch {}
+
+    html.dataset.plMode = 'page';
+    root.classList.remove('is-done');
+    html.classList.add('pl-lock');
+    (window as any).__lenis?.stop();
+    const blue = root.querySelector('[data-pl-blue]');
+    const content = root.querySelector('[data-pl-content]');
+    const mask = root.querySelector('[data-pl-mask]');
+    const dots = root.querySelector('[data-pl-dots]');
+    const white = root.querySelector('[data-pl-white]');
+    root.querySelector<HTMLElement>('[data-pl-page-ttl]')!.textContent = name;
+    gsap.set(root, { autoAlpha: 0, clipPath: 'none' });
+    gsap.set(blue, { xPercent: 100 });
+    gsap.set(content, { xPercent: -100 });
+    gsap.set(white, { x: 0, xPercent: 100 });
+    gsap.set(mask, { clipPath: 'inset(0 100% 0 0)' });
+    gsap.set(dots, { autoAlpha: 0 });
+    const tl = gsap.timeline({ onComplete: () => { location.href = url.href; } });
+    tl.to(root, { autoAlpha: 1, duration: 0.24, ease: 'power2.out' })
+      .to({}, { duration: 0.3 })
+      .addLabel('blue')
+      .to(blue, { xPercent: 0, duration: 0.92, ease: 'power4.inOut' }, 'blue')
+      .to(content, { xPercent: 0, duration: 0.92, ease: 'power4.inOut' }, 'blue')
+      .to(mask, { clipPath: 'inset(0 0% 0 0)', duration: 0.5, ease: 'power2.inOut' }, 'blue+=0.5')
+      .to(dots, { autoAlpha: 1, duration: 0.18, ease: 'power2.out' }, 'blue+=0.72');
+  });
+
+  // Back/forward cache: never show a stuck overlay.
+  window.addEventListener('pageshow', (e) => { if ((e as PageTransitionEvent).persisted) { root.classList.add('is-done'); html.classList.remove('pl-lock'); gsap.set(root, { autoAlpha: 0 }); markRevealed(); } });
+</script>

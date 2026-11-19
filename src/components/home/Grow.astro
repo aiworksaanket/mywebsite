@@ -1,0 +1,57 @@
+---
+import Glass from '../Glass.astro';
+import { grow } from '../../data/site';
+---
+<section class="grow bg-white" aria-label={`${grow.left} ${grow.right}`} data-grow>
+  <div class="grow-pin" data-grow-pin>
+    <!-- Blue words on white, outside the circle -->
+    <p class="grow-words grow-words--blue" aria-hidden="true">
+      <span data-grow-a>{grow.left}</span>
+      <span data-grow-b>{grow.right}</span>
+    </p>
+    <!-- The circle: glass plus a white copy of the words, both clipped by the same circle,
+         so each letter is white exactly where the circle covers it. -->
+    <div class="grow-media" data-grow-media>
+      <Glass variant="grow" />
+      <p class="grow-words grow-words--white" aria-hidden="true">
+        <span data-grow-a>{grow.left}</span>
+        <span data-grow-b>{grow.right}</span>
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .grow { position: relative; z-index: 2; }
+  .grow-pin { position: relative; height: 100svh; overflow: hidden; }
+  .grow-media { position: absolute; inset: 0; z-index: 1; clip-path: circle(75% at 50% 50%); }
+  .grow-words {
+    position: absolute; inset: 0; z-index: 1; margin: 0; padding-inline: var(--gutter);
+    display: flex; justify-content: space-between; align-items: center; gap: var(--s3);
+    font-size: clamp(2rem, 1.2rem + 3vw, 4rem); letter-spacing: -0.03em; line-height: 1;
+    pointer-events: none;
+  }
+  .grow-words--blue { z-index: 0; color: var(--blue); }
+  .grow-words--white { color: var(--white); }
+  @media (max-width: 600px) {
+    .grow-words { flex-direction: column; justify-content: center; gap: 0.15em; text-align: center; }
+  }
+</style>
+
+<script>
+  import { gsap, ScrollTrigger, reduceMotion } from '../../scripts/motion';
+  const sec = document.querySelector<HTMLElement>('[data-grow]');
+  if (sec && !reduceMotion()) {
+    const media = sec.querySelector('[data-grow-media]');
+    const a = sec.querySelectorAll('[data-grow-a]');
+    const b = sec.querySelectorAll('[data-grow-b]');
+    const tl = gsap.timeline({ defaults: { ease: 'none' } });
+    tl.fromTo(media, { clipPath: 'circle(13% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)' }, 0)
+      .fromTo(a, { x: 0 }, { x: () => (window.innerWidth < 600 ? 0 : window.innerWidth * 0.12) }, 0)
+      .fromTo(b, { x: 0 }, { x: () => (window.innerWidth < 600 ? 0 : -window.innerWidth * 0.12) }, 0);
+    ScrollTrigger.create({
+      animation: tl, trigger: sec, start: 'top top', end: () => `+=${window.innerHeight * 1.2}`,
+      pin: sec.querySelector('[data-grow-pin]'), scrub: 0.7, invalidateOnRefresh: true, anticipatePin: 1,
+    });
+  }
+</script>

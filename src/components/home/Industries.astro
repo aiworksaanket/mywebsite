@@ -1,0 +1,109 @@
+---
+import { audience } from '../../data/site';
+const groups = [0, 1, 2, 3];
+---
+<section class="ind bg-blue" aria-labelledby="ind-title" data-ind>
+  <div class="wrap ind-in">
+    <div class="ind-side">
+      <span class="ind-tag" data-ind-tag>{audience.label}</span>
+      <div class="ind-copy">
+        <h2 id="ind-title" class="t-m" data-ind-ttl>{audience.title}</h2>
+        <p class="p" data-ind-text>{audience.text}</p>
+      </div>
+    </div>
+
+    <div class="ind-reel" data-ind-reel>
+      <ul class="sr-only" aria-label="Who we build for">{audience.items.map((it) => <li>{it}</li>)}</ul>
+      <div class="ind-layer" aria-hidden="true">
+        <div class="ind-move">
+          {groups.map(() => (
+            <div class="ind-group">{audience.items.map((it) => <p class="ind-item">{it}</p>)}</div>
+          ))}
+        </div>
+      </div>
+      <!-- Spotlight layer: the same list in white, revealed in a circle that follows the cursor -->
+      <div class="ind-layer ind-layer--light" aria-hidden="true" data-ind-light>
+        <div class="ind-move">
+          {groups.map(() => (
+            <div class="ind-group">{audience.items.map((it) => <p class="ind-item">{it}</p>)}</div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .ind { position: relative; z-index: 2; overflow: hidden; }
+  .ind-in { height: 100svh; min-height: 560px; max-height: 1000px; display: grid; grid-template-columns: 0.7fr 1.5fr; gap: var(--s4); }
+  .ind-side { display: flex; flex-direction: column; justify-content: space-between; padding-block: var(--s5); }
+  .ind-tag {
+    align-self: flex-start; display: inline-flex; align-items: center; min-height: 36px; padding: 0 1rem;
+    border: 1px solid rgb(255 255 255 / 0.45); border-radius: 999px; font-size: 0.85rem; color: var(--on-blue-2);
+  }
+  .ind-copy { display: grid; gap: var(--s2); max-width: 30ch; }
+  .ind-copy h2 { color: var(--white); }
+
+  .ind-reel { position: relative; overflow: hidden; cursor: none; margin-right: calc(-1 * var(--gutter) - 12vw); }
+  .ind-layer { position: absolute; top: 0; right: 0; left: 9vw; }
+  .ind-layer--light {
+    --x: -9999px; --y: -9999px; --scale: 0; --radius: 175px;
+    clip-path: circle(calc(var(--radius) * var(--scale)) at var(--x) var(--y));
+    pointer-events: none;
+  }
+  .ind-layer--light::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-radial-gradient(circle at var(--x) var(--y), rgb(255 255 255 / 0.22) 0 1px, transparent 1px 6px);
+  }
+  .ind-move { display: flex; flex-direction: column; animation: ind-roll 24s linear infinite; }
+  .ind-group { display: flex; flex-direction: column; }
+  .ind-item {
+    font-size: clamp(3rem, 1rem + 6.4vw, 7.5rem); line-height: 1.08; letter-spacing: -0.03em;
+    color: var(--blue-soft); white-space: nowrap;
+  }
+  .ind-layer--light .ind-item { color: var(--white); }
+  @keyframes ind-roll { to { transform: translateY(-25%); } }
+
+  @media (max-width: 760px) {
+    .ind-in { grid-template-columns: 1fr; height: auto; min-height: 0; max-height: none; padding-block: var(--s5); }
+    .ind-side { padding-block: 0; gap: var(--s4); }
+    .ind-reel { height: 60svh; margin-right: calc(-1 * var(--gutter) - 20vw); cursor: auto; }
+    .ind-layer { left: 0; }
+    .ind-layer--light { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ind-move { animation: none; }
+    .ind-layer--light { display: none; }
+  }
+</style>
+
+<script>
+  import { gsap, reduceMotion, splitReveal } from '../../scripts/motion';
+  splitReveal('[data-ind-ttl]');
+  splitReveal('[data-ind-text]', { y: 15, delay: 0.35 });
+
+  const reel = document.querySelector<HTMLElement>('[data-ind-reel]');
+  const light = document.querySelector<HTMLElement>('[data-ind-light]');
+  if (reel && light && !reduceMotion()) {
+    gsap.from('[data-ind-tag]', { y: 30, opacity: 0, duration: 0.9, ease: 'power3.out', clearProps: 'transform,opacity', scrollTrigger: { trigger: reel, start: 'top center', once: true } });
+  }
+  if (reel && light && !reduceMotion() && matchMedia('(hover: hover)').matches) {
+    // Spotlight follows the cursor with easing; it grows in on enter and shrinks away on leave.
+    let x = -9999, y = -9999, tx = x, ty = y, s = 0, ts = 0, raf = 0;
+    const tick = () => {
+      x += (tx - x) * 0.18; y += (ty - y) * 0.18; s += (ts - s) * 0.2;
+      light.style.setProperty('--x', `${x}px`);
+      light.style.setProperty('--y', `${y}px`);
+      light.style.setProperty('--scale', s.toFixed(3));
+      raf = Math.abs(ts - s) > 0.001 || Math.abs(tx - x) > 0.5 || Math.abs(ty - y) > 0.5 ? requestAnimationFrame(tick) : 0;
+    };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    reel.addEventListener('mousemove', (e) => {
+      const r = light.getBoundingClientRect();
+      tx = e.clientX - r.left; ty = e.clientY - r.top;
+      if (s < 0.01 && ts === 0) { x = tx; y = ty; }
+      ts = 1; kick();
+    });
+    reel.addEventListener('mouseleave', () => { ts = 0; kick(); });
+  }
+</script>

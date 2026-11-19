@@ -1,0 +1,57 @@
+---
+import Glass from '../Glass.astro';
+import { hero } from '../../data/site';
+---
+<section class="top" aria-labelledby="hero-title">
+  <div class="wrap top-content">
+    <h1 id="hero-title" class="t-hero top-title" data-hero-title>
+      {hero.before} <span class="blue">{hero.brand}</span> {hero.after}
+    </h1>
+    <div class="top-actions" data-hero-actions>
+      <a href="/contact" class="pill">Let’s Talk</a>
+      <a href="/services" class="dotlink">Discover our services</a>
+    </div>
+  </div>
+  <div class="top-stage">
+    <div class="top-band" data-band>
+      <Glass variant="hero" />
+    </div>
+  </div>
+</section>
+
+<style>
+  .top { position: relative; background: var(--white); }
+  .top-content {
+    min-height: min(64svh, 640px);
+    display: grid; align-content: end; gap: var(--s4);
+    padding-top: calc(var(--header-h) + var(--s5)); padding-bottom: var(--s5);
+  }
+  .top-title { max-width: 21ch; }
+  .top-actions { display: flex; align-items: center; gap: var(--s4); flex-wrap: wrap; }
+  .top-stage { height: 200svh; }
+  .top-band { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+  .top-band :global(.glass) { transform-origin: 50% 0; }
+  @media (max-width: 700px) {
+    .top-content { min-height: 0; padding-top: calc(var(--header-h) + var(--s4)); }
+    .top-title { font-size: clamp(2.1rem, 9vw, 2.6rem); }
+    .top-actions { gap: var(--s3); }
+  }
+</style>
+
+<script>
+  import { gsap, ScrollTrigger, reduceMotion, splitReveal, onRevealed } from '../../scripts/motion';
+  splitReveal('[data-hero-title]', { immediate: true });
+  if (!reduceMotion()) {
+    const acts = document.querySelectorAll('[data-hero-actions] > *');
+    gsap.set(acts, { y: 40, opacity: 0 });
+    onRevealed(() => gsap.to(acts, { y: 0, opacity: 1, duration: 0.9, ease: 'power3.out', stagger: 0.1, delay: 0.65, clearProps: 'transform,opacity' }));
+    const band = document.querySelector<HTMLElement>('[data-band] .glass');
+    if (band) {
+      gsap.fromTo(band, { scale: 1.12, yPercent: 4 }, {
+        scale: 1, yPercent: 0, ease: 'none',
+        scrollTrigger: { trigger: '[data-band]', start: 'top bottom', end: 'top top', scrub: true },
+      });
+    }
+    ScrollTrigger.refresh();
+  }
+</script>

@@ -1,0 +1,100 @@
+---
+import Logo from './Logo.astro';
+import { nav, site } from '../data/site';
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+---
+<header class="hdr" data-hdr>
+  <div class="wrap hdr-in">
+    <a href="/" class="hdr-logo" aria-label="Teknas home"><Logo /></a>
+    <nav class="hdr-nav" aria-label="Main">
+      <ul>
+        {nav.map((n) => (
+          <li><a href={n.href} aria-current={path === n.href ? 'page' : undefined}>{n.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+    <a href="/contact" class="pill hdr-cta">Let’s Talk</a>
+    <button class="pill pill--ghost hdr-menu" aria-expanded="false" aria-controls="menu" data-menu-btn>
+      <span data-menu-label>Menu</span>
+    </button>
+  </div>
+
+  <div class="menu" id="menu" data-menu hidden>
+    <div class="wrap menu-in">
+      <ul class="menu-list">
+        {[...nav, { label: 'Contact us', href: '/contact' }].map((n) => (
+          <li><a href={n.href}>{n.label}</a></li>
+        ))}
+      </ul>
+      <div class="menu-foot">
+        <a href="/contact" class="pill pill--light">Let’s Talk</a>
+        {site.email && <a href={`mailto:${site.email}`}>{site.email}</a>}
+      </div>
+    </div>
+  </div>
+</header>
+
+<style>
+  .hdr {
+    position: fixed; inset: 0 0 auto 0; z-index: 50; height: var(--header-h);
+    transition: background-color 0.4s var(--ease), transform 0.6s var(--ease), box-shadow 0.4s;
+  }
+  .hdr.is-solid { background: rgb(255 255 255 / 0.96); box-shadow: 0 1px 0 var(--line); }
+  .hdr.is-hidden { transform: translateY(-100%); }
+  .hdr-in { height: 100%; display: flex; align-items: center; gap: var(--s4); }
+  .hdr-logo { text-decoration: none; }
+  .logo-word { letter-spacing: -0.03em; }
+  .hdr-nav { margin-left: auto; }
+  .hdr-nav ul { display: flex; gap: 2rem; }
+  .hdr-nav a { color: var(--blue); text-decoration: none; font-size: 0.95rem; font-weight: 500; letter-spacing: -0.01em; position: relative; }
+  .hdr-nav a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform 0.5s var(--ease); }
+  .hdr-nav a:hover::after, .hdr-nav a[aria-current='page']::after { transform: scaleX(1); transform-origin: left; }
+  .hdr-menu { display: none; margin-left: auto; color: var(--blue); }
+
+  .menu { position: fixed; inset: 0; z-index: -1; background: var(--blue); color: var(--white); padding-top: var(--header-h); overflow-y: auto; }
+  .menu[hidden] { display: none; }
+  .menu-in { min-height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding-block: var(--s4); gap: var(--s4); }
+  .menu-list li { border-bottom: 1px solid rgb(255 255 255 / 0.2); }
+  .menu-list a { display: block; padding-block: 1rem; font-size: clamp(2.2rem, 9vw, 3.2rem); letter-spacing: -0.03em; line-height: 1.05; text-decoration: none; }
+  .menu-foot { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+  .hdr.menu-open .hdr-logo :global(.logo) { color: var(--white); }
+  .hdr.menu-open .hdr-menu { color: var(--white); }
+  .hdr.menu-open { background: transparent; box-shadow: none; }
+
+  @media (max-width: 900px) {
+    .hdr-nav, .hdr-cta { display: none; }
+    .hdr-menu { display: inline-flex; }
+  }
+  @media (min-width: 901px) { .menu { display: none !important; } }
+</style>
+
+<script>
+  const hdr = document.querySelector<HTMLElement>('[data-hdr]')!;
+  const btn = document.querySelector<HTMLButtonElement>('[data-menu-btn]')!;
+  const label = document.querySelector<HTMLElement>('[data-menu-label]')!;
+  const menu = document.querySelector<HTMLElement>('[data-menu]')!;
+  let last = 0;
+  const isOpen = () => btn.getAttribute('aria-expanded') === 'true';
+  const onScroll = () => {
+    const y = window.scrollY;
+    if (!isOpen()) {
+      hdr.classList.toggle('is-solid', y > 30);
+      hdr.classList.toggle('is-hidden', y > 500 && y > last + 2);
+      if (y < last - 2) hdr.classList.remove('is-hidden');
+    }
+    last = y;
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+  const setOpen = (open: boolean) => {
+    btn.setAttribute('aria-expanded', String(open));
+    label.textContent = open ? 'Close' : 'Menu';
+    menu.hidden = !open;
+    hdr.classList.toggle('menu-open', open);
+    (window as any).__lenis?.[open ? 'stop' : 'start']();
+    if (!open) onScroll();
+  };
+  btn.addEventListener('click', () => setOpen(!isOpen()));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) { setOpen(false); btn.focus(); } });
+  menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+</script>

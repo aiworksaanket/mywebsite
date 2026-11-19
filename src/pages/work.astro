@@ -1,0 +1,76 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import { cases } from '../data/site';
+const tags = [...new Set(cases.flatMap((c) => c.tags))];
+---
+<Base title="Clients success" description="Projects Teknas has built, automated and marketed for agencies and businesses.">
+  <PageHead before="Clients" brand="success" lead="Websites, apps, automations and campaigns delivered for agencies and businesses, many under a partner’s brand." />
+
+  <section class="wk bg-white">
+    <div class="wrap">
+      <div class="wk-bar">
+        <div class="wk-filter" role="group" aria-label="Filter cases">
+          <button class="pill wk-f" aria-pressed="true" data-f="all">All</button>
+          {tags.map((t) => <button class="pill pill--ghost wk-f" aria-pressed="false" data-f={t}>{t}</button>)}
+        </div>
+        <p class="wk-note"><span class="sample">Sample</span> Example projects, shown while our case studies are being written up.</p>
+      </div>
+
+      <ul class="wk-grid" data-wk>
+        {cases.map((c) => (
+          <li class="wk-card" data-tags={c.tags.join('|')}>
+            <div class="wk-top">
+              <span class="wk-cat">{c.category}</span>
+              {c.sample && <span class="sample">Sample</span>}
+            </div>
+            <h2 class="wk-name">{c.title}</h2>
+            <p class="p">{c.summary}</p>
+            <ul class="wk-tags">{c.tags.map((t) => <li class="tagpill">{t}</li>)}</ul>
+          </li>
+        ))}
+      </ul>
+      <p class="wk-empty" data-wk-empty hidden>No cases with this tag yet.</p>
+    </div>
+  </section>
+
+  <section class="wk-cta bg-blue">
+    <div class="wrap wk-cta-in">
+      <h2 class="t-l">Your project could be the first story here</h2>
+      <a href="/contact" class="pill pill--light">Let’s Talk</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .wk { padding-block: var(--s5) var(--s6); }
+  .wk-bar { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s5); }
+  .wk-filter { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .wk-f { min-height: 40px; font-size: 0.85rem; }
+  .wk-f.pill--ghost { color: var(--blue); }
+  .wk-note { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; font-size: var(--t-small); }
+  .wk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+  .wk-card { display: grid; grid-template-rows: auto auto 1fr auto; gap: var(--s3); padding: clamp(1.25rem, 1rem + 1.2vw, 2.25rem); border: 1px solid var(--line); min-height: 340px; transition: border-color 0.4s; }
+  .wk-card:hover { border-color: var(--blue-soft); }
+  .wk-card[hidden] { display: none; }
+  .wk-top { display: flex; justify-content: space-between; align-items: center; }
+  .wk-cat { font-size: var(--t-small); }
+  .wk-name { font-size: var(--t-m); font-weight: 400; letter-spacing: -0.02em; line-height: 1.14; color: var(--blue); max-width: 22ch; }
+  .wk-tags { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .wk-empty { padding-block: var(--s4); }
+  .wk-cta-in { display: flex; justify-content: space-between; align-items: center; gap: var(--s4); flex-wrap: wrap; padding-block: var(--s6); }
+  .wk-cta h2 { max-width: 16ch; color: var(--white); }
+  @media (max-width: 760px) { .wk-grid { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+  const btns = document.querySelectorAll<HTMLButtonElement>('[data-f]');
+  const cards = document.querySelectorAll<HTMLElement>('[data-wk] > li');
+  const empty = document.querySelector<HTMLElement>('[data-wk-empty]')!;
+  btns.forEach((b) => b.addEventListener('click', () => {
+    btns.forEach((x) => { const on = x === b; x.setAttribute('aria-pressed', String(on)); x.classList.toggle('pill--ghost', !on); });
+    let shown = 0;
+    cards.forEach((c) => { const ok = b.dataset.f === 'all' || c.dataset.tags!.split('|').includes(b.dataset.f!); c.hidden = !ok; if (ok) shown++; });
+    empty.hidden = shown > 0;
+  }));
+</script>

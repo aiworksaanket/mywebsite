@@ -1,0 +1,55 @@
+---
+// A label cursor that trails the pointer over any element with data-cursor="Label".
+---
+<div class="cur" data-cur aria-hidden="true"><span class="cur-text" data-cur-text></span></div>
+
+<style>
+  .cur {
+    position: fixed; left: 0; top: 0; z-index: 9000; pointer-events: none;
+    display: none; mix-blend-mode: difference; will-change: transform;
+  }
+  .cur.is-show { display: flex; }
+  .cur-text {
+    position: relative; padding-left: 26px; padding-top: 3px; white-space: nowrap;
+    font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; color: #fff;
+  }
+  .cur-text::before { content: ''; position: absolute; left: 0; top: calc(50% - 3px); width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  [data-cursor] { cursor: none; }
+  @media (hover: none) { .cur { display: none !important; } [data-cursor] { cursor: auto; } }
+</style>
+
+<script>
+  const cur = document.querySelector<HTMLElement>('[data-cur]')!;
+  const text = cur.querySelector<HTMLElement>('[data-cur-text]')!;
+  const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  if (!touch) {
+    let x = 0, y = 0, tx = 0, ty = 0, raf = 0, active: HTMLElement | null = null;
+    const tick = () => {
+      const k = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0.23;
+      x += (tx - x) * k; y += (ty - y) * k;
+      cur.style.transform = `translate(-13px, -50%) translate(${x}px, ${y}px)`;
+      raf = active ? requestAnimationFrame(tick) : 0;
+    };
+    document.addEventListener('mousemove', (e) => {
+      const host = (e.target as HTMLElement).closest<HTMLElement>('[data-cursor]');
+      // Hide near the edges so it never covers the controls around the area.
+      const r = host?.getBoundingClientRect();
+      const inside = host && r && e.clientX > r.left + 30 && e.clientX < r.right - 30 && e.clientY > r.top + 1;
+      tx = e.clientX; ty = e.clientY;
+      if (inside) {
+        if (!active) { x = tx; y = ty; }
+        active = host!;
+        text.textContent = host!.dataset.cursor || '';
+        cur.classList.add('is-show');
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          // No trailing: the label sits exactly at the pointer.
+          x = tx; y = ty;
+          cur.style.transform = `translate(-13px, -50%) translate(${x}px, ${y}px)`;
+        } else if (!raf) raf = requestAnimationFrame(tick);
+      } else if (active) {
+        active = null;
+        cur.classList.remove('is-show');
+      }
+    }, { passive: true });
+  }
+</script>

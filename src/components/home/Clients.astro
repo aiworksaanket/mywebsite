@@ -1,0 +1,103 @@
+---
+import { cases } from '../../data/site';
+---
+<section class="cl bg-white" aria-labelledby="cl-title" data-cl>
+  <div class="wrap cl-head">
+    <h2 id="cl-title" class="t-xl cl-title" data-cl-title>Clients <span class="blue">Success</span></h2>
+    <div class="cl-nav">
+      <p class="cl-count" aria-live="polite"><span data-cl-i>01</span><span class="cl-of">/{String(cases.length).padStart(2, '0')}</span></p>
+      <button class="cl-btn" data-cl-prev aria-label="Previous case">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+      </button>
+      <button class="cl-btn" data-cl-next aria-label="Next case">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+      </button>
+    </div>
+  </div>
+
+  <ul class="cl-track" data-cl-track data-cursor="Explore">
+    {cases.map((c, i) => (
+      <li class={`cl-card ${i === 0 ? 'is-on' : ''}`}>
+        <a href="/work" class="cl-link">
+          <div class="cl-top">
+            <span class="cl-cat">{c.category}</span>
+            {c.sample && <span class="sample">Sample</span>}
+          </div>
+          <h3 class="cl-name">{c.title}</h3>
+          <ul class="cl-tags">{c.tags.map((t) => <li class="tagpill">{t}</li>)}</ul>
+        </a>
+      </li>
+    ))}
+  </ul>
+
+  <div class="cl-foot"><a href="/work" class="pill pill--ghost cl-all">See all cases</a></div>
+</section>
+
+<style>
+  .cl { position: relative; z-index: 2; padding-block: var(--s6); }
+  .cl-head { display: flex; justify-content: space-between; align-items: end; gap: var(--s3); flex-wrap: wrap; }
+  .cl-title { color: var(--grey); }
+  .cl-nav { display: flex; align-items: center; gap: 0.6rem; }
+  .cl-count { color: var(--text); margin-right: var(--s2); font-variant-numeric: tabular-nums; }
+  .cl-of { opacity: 0.7; }
+  .cl-btn {
+    width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--blue); background: transparent; color: var(--blue);
+    display: grid; place-items: center; cursor: pointer; transition: background-color 0.3s, color 0.3s;
+  }
+  .cl-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+  .cl-btn:hover { background: var(--blue); color: var(--white); }
+  .cl-btn:disabled { opacity: 0.3; cursor: default; background: transparent; color: var(--blue); }
+
+  .cl-track {
+    display: grid; grid-auto-flow: column; grid-auto-columns: clamp(290px, 40vw, 600px); gap: var(--s3);
+    overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter);
+    padding: var(--s5) var(--gutter); scrollbar-width: none; overscroll-behavior-x: contain;
+  }
+  .cl-track::-webkit-scrollbar { display: none; }
+  .cl-card { scroll-snap-align: start; opacity: 0.4; transition: opacity 0.6s var(--ease); }
+  .cl-card.is-on, .cl-card:hover, .cl-card:focus-within { opacity: 1; }
+  .cl-link {
+    display: grid; grid-template-rows: auto 1fr auto; gap: var(--s3); height: 100%; min-height: clamp(300px, 26vw, 380px);
+    padding: clamp(1.25rem, 1rem + 1.2vw, 2.25rem); border: 1px solid var(--line); text-decoration: none;
+    transition: border-color 0.4s, box-shadow 0.5s var(--ease);
+  }
+  .cl-link:hover { border-color: var(--blue-soft); box-shadow: 0 24px 40px -32px rgb(0 60 151 / 0.45); }
+  .cl-top { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); }
+  .cl-cat { font-size: var(--t-small); color: var(--text); }
+  .cl-name { font-size: var(--t-m); font-weight: 400; line-height: 1.12; letter-spacing: -0.03em; color: var(--blue); max-width: 20ch; }
+  .cl-tags { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .cl-foot { display: flex; justify-content: center; }
+  .cl-all { color: var(--blue); }
+</style>
+
+<script>
+  import { splitReveal } from '../../scripts/motion';
+  splitReveal('[data-cl-title]');
+  const track = document.querySelector<HTMLElement>('[data-cl-track]');
+  if (track) {
+    const items = [...track.children] as HTMLElement[];
+    const out = document.querySelector('[data-cl-i]')!;
+    const prev = document.querySelector<HTMLButtonElement>('[data-cl-prev]')!;
+    const next = document.querySelector<HTMLButtonElement>('[data-cl-next]')!;
+    const current = () => {
+      let idx = 0, best = Infinity;
+      items.forEach((it, i) => { const d = Math.abs(it.offsetLeft - items[0].offsetLeft - track.scrollLeft); if (d < best) { best = d; idx = i; } });
+      return idx;
+    };
+    const update = () => {
+      const i = current();
+      out.textContent = String(i + 1).padStart(2, '0');
+      items.forEach((it, k) => it.classList.toggle('is-on', k === i));
+      prev.disabled = track.scrollLeft < 4;
+      next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+    };
+    const go = (d: number) => {
+      const i = Math.max(0, Math.min(items.length - 1, current() + d));
+      track.scrollTo({ left: items[i].offsetLeft - items[0].offsetLeft, behavior: 'smooth' });
+    };
+    prev.addEventListener('click', () => go(-1));
+    next.addEventListener('click', () => go(1));
+    track.addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
+    update();
+  }
+</script>

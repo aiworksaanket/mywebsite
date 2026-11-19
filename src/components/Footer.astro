@@ -1,0 +1,78 @@
+---
+import Logo from './Logo.astro';
+import Glass from './Glass.astro';
+import { nav, site } from '../data/site';
+const year = new Date().getFullYear();
+---
+<footer class="ftr">
+  <a href="/contact" class="ftr-top" data-cursor="Contact us" aria-label="Let’s Talk: contact us">
+    <Glass variant="footer" />
+    <span class="ftr-big" aria-hidden="true" data-ftr-big>
+      {Array.from('Let’s Talk').map((ch) => <span class="ftr-ch">{ch === ' ' ? ' ' : ch}</span>)}
+    </span>
+  </a>
+
+  <div class="wrap ftr-grid">
+    <nav aria-label="Footer">
+      <ul>
+        {[...nav, { label: 'Contact us', href: '/contact' }].map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+      </ul>
+    </nav>
+    <div class="ftr-contact">
+      {site.phone && <a href={`tel:${site.phone.replace(/\s/g, '')}`} class="ftr-phone">{site.phone}</a>}
+      {site.email && <a href={`mailto:${site.email}`}>{site.email}</a>}
+      {site.address && <p>{site.address}</p>}
+      {!site.phone && !site.email && <a href="/contact" class="ftr-phone">Send us a brief</a>}
+      <p class="ftr-name">Teknas</p>
+      {site.socials.length > 0 && <ul class="ftr-social">{site.socials.map((s) => <li><a href={s.href}>{s.label}</a></li>)}</ul>}
+    </div>
+  </div>
+  <div class="wrap ftr-base">
+    <a href="/" class="ftr-logo" aria-label="Teknas home"><Logo /></a>
+    <p>© {year} Teknas</p>
+  </div>
+</footer>
+
+<style>
+  .ftr { background: var(--white); color: var(--blue); position: relative; z-index: 2; }
+  .ftr-top {
+    position: relative; isolation: isolate; display: block; overflow: hidden; text-decoration: none;
+    height: max(260px, 40vw);
+  }
+  .ftr-top :global(.glass) { z-index: -1; }
+  .ftr-big {
+    position: absolute; left: 0; right: 0; bottom: -0.2em; display: flex; justify-content: center;
+    font-size: 23vw; line-height: 1; letter-spacing: -0.04em; color: var(--white);
+    white-space: nowrap;
+  }
+  .ftr-ch { display: inline-block; }
+  /* The lower part of the letters runs into the white panel, as on the reference. */
+  .ftr-top::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 0.035em; font-size: 23vw; background: var(--white); z-index: 1; }
+  .ftr-big { z-index: 0; }
+  .ftr-grid { display: flex; justify-content: space-between; gap: var(--s4); padding-block: var(--s5) var(--s4); flex-wrap: wrap; }
+  .ftr-grid ul { display: grid; gap: 0.5rem; }
+  .ftr-grid a { text-decoration: none; color: var(--blue); font-size: var(--t-s); letter-spacing: -0.015em; }
+  .ftr-grid a:hover { text-decoration: underline; }
+  .ftr-contact { display: grid; gap: 0.5rem; justify-items: end; text-align: right; color: var(--text); }
+  .ftr-phone { font-size: var(--t-m) !important; }
+  .ftr-name { font-size: var(--t-small); }
+  .ftr-base { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); padding-block: var(--s3) var(--s4); border-top: 1px solid var(--line); color: var(--text); font-size: var(--t-small); }
+  .ftr-logo { text-decoration: none; }
+  @media (max-width: 760px) {
+    .ftr-grid { flex-direction: column; gap: var(--s4); }
+    .ftr-contact { justify-items: start; text-align: left; padding-top: var(--s4); border-top: 1px solid var(--line); width: 100%; }
+    .ftr-base { flex-direction: column-reverse; align-items: flex-start; }
+  }
+</style>
+
+<script>
+  import { gsap, reduceMotion } from '../scripts/motion';
+  const chars = document.querySelectorAll('[data-ftr-big] .ftr-ch');
+  if (chars.length && !reduceMotion()) {
+    gsap.set(chars, { yPercent: 110 });
+    gsap.to(chars, {
+      yPercent: 0, duration: 1.2, ease: 'power3.out', stagger: 0.05,
+      scrollTrigger: { trigger: '[data-ftr-big]', start: 'top bottom-=10%', once: true },
+    });
+  }
+</script>

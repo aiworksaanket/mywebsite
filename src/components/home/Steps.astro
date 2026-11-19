@@ -1,0 +1,207 @@
+---
+import { steps } from '../../data/site';
+// Diagram pieces. Each has two horizontal positions: even steps use `a`, odd steps use `b`.
+const circles = [
+  { cls: 'ring grey', size: 47, a: '5%', b: '9%' },
+  { cls: 'dot orange', size: 21, a: '15%', b: 'calc(9% + 32px)' },
+  { cls: 'ring blue', size: 177, a: '26%', b: '22%' },
+  { cls: 'ring orange dotted', size: 237, a: 'calc(26% + 130px)', b: 'calc(22% + 130px)' },
+  { cls: 'dot blue', size: 90, a: 'calc(26% + 255px)', b: '22.7%' },
+  { cls: 'dot orange', size: 33, a: '52%', b: '57%' },
+  { cls: 'ring orange', size: 294, a: '62%', b: '66%' },
+  { cls: 'dot grey', size: 110, a: 'calc(62% + 200px)', b: 'calc(66% - 40px)' },
+  { cls: 'dot blue', size: 18, a: '88%', b: '84%' },
+  { cls: 'ring orange', size: 26, a: 'calc(88% + 8px)', b: 'calc(84% + 10px)' },
+];
+---
+<section class="st bg-white" aria-labelledby="st-title" data-st>
+  <div class="st-pin" data-st-pin>
+    <div class="wrap st-head">
+      <h2 id="st-title" class="sr-only">How we work</h2>
+      <p class="st-step" aria-live="polite" data-st-step>Step — 1</p>
+      <ol class="st-slides">
+        {steps.map((s, i) => (
+          <li class={`st-slide ${i === 0 ? 'is-on' : ''}`} data-st-slide={i}>
+            <h3 class="t-l blue st-ttl" data-st-ttl>{s.title}</h3>
+            <p class="p st-text" data-st-text>{s.text}</p>
+          </li>
+        ))}
+      </ol>
+      <div class="st-nav" data-st-nav>
+        <button class="st-btn" data-st-prev aria-label="Previous step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></button>
+        <button class="st-btn" data-st-next aria-label="Next step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></button>
+      </div>
+    </div>
+
+    <div class="st-scene" data-st-scene aria-hidden="true">
+      {circles.map((c, i) => (
+        <span class={`st-c ${c.cls}`} style={`--s:${c.size}px;--a:${c.a};--b:${c.b};--i:${i}`}></span>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .st { position: relative; z-index: 2; overflow: hidden; border-bottom: 1px solid var(--line); }
+  .st-pin { min-height: 100svh; display: grid; grid-template-rows: auto 1fr; padding-top: calc(var(--header-h) + var(--s5)); padding-bottom: var(--s4); }
+  .st-head { position: relative; }
+  .st-step { font-size: var(--t-small); color: var(--grey); margin-bottom: var(--s3); font-variant-numeric: tabular-nums; }
+  .st-slides { position: relative; min-height: 13rem; }
+  .st-slide { position: absolute; inset: 0 auto auto 0; display: grid; gap: var(--s3); visibility: hidden; }
+  .st-slide.is-on { visibility: visible; }
+  .st-ttl { max-width: 16ch; }
+  .st-text { max-width: 52ch; }
+  .st-nav { position: absolute; right: var(--gutter); top: 0; display: flex; gap: 0.6rem; }
+  .st-btn {
+    width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--blue); background: transparent; color: var(--blue);
+    display: grid; place-items: center; cursor: pointer; transition: background-color 0.3s, color 0.3s, opacity 0.3s;
+  }
+  .st-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+  .st-btn:hover { background: var(--blue); color: var(--white); }
+  .st-btn:disabled { opacity: 0.3; cursor: default; background: transparent; color: var(--blue); }
+
+  .st-scene { position: relative; align-self: center; height: 294px; }
+  .st-scene::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #d3d3d3; }
+  .st-c {
+    position: absolute; top: 50%; left: var(--a); width: var(--s); height: var(--s); margin-top: calc(var(--s) / -2);
+    border-radius: 50%; z-index: 1;
+    transform: scale(0); transition: left 1.1s cubic-bezier(0.65, 0, 0.35, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: 0s, calc(var(--i) * 60ms);
+  }
+  .st-scene.is-show .st-c { transform: scale(1); }
+  .st-scene.is-odd .st-c { left: var(--b); }
+  .st-c.ring { border: 1.5px solid; background: transparent; }
+  .st-c.ring.dotted { border-style: dotted; border-width: 2px; }
+  .st-c.ring.grey { border-color: #d5d7dc; }
+  .st-c.ring.blue { border-color: var(--blue-2); }
+  .st-c.ring.orange { border-color: var(--signal); }
+  .st-c.dot.orange { background: var(--signal); }
+  .st-c.dot.blue { background: var(--blue); }
+  .st-c.dot.grey { background: #d3d4d8; }
+
+  @media (min-width: 861px) and (max-width: 1024px) { .st-scene { height: 190px; transform: scale(0.7); transform-origin: left center; width: 142%; } }
+  /* Phones: the same one-step carousel, smaller, with arrows and a scaled diagram. */
+  @media (max-width: 860px) {
+    .st-pin { min-height: 0; padding-block: var(--s5); }
+    .st-step {
+      display: inline-flex; align-items: center; min-height: 32px; padding: 0 0.9rem;
+      border: 1px solid var(--line); border-radius: 999px; margin-bottom: var(--s3);
+    }
+    .st-nav { top: 0; right: var(--gutter); }
+    .st-btn { width: 36px; height: 36px; }
+    .st-slides { min-height: 16rem; }
+    .st-ttl { font-size: clamp(2.1rem, 9vw, 2.6rem); }
+    .st-scene { height: 150px; width: 210%; transform: scale(0.48); transform-origin: left center; margin-top: var(--s2); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .st-pin { min-height: 0; padding-block: var(--s6); }
+    .st-step, .st-nav, .st-scene { display: none; }
+    .st-slides { min-height: 0; display: grid; gap: var(--s5); }
+    .st-slide { position: static; visibility: visible; }
+  }
+</style>
+
+<script>
+  import { gsap, ScrollTrigger, reduceMotion, splitWords } from '../../scripts/motion';
+  import { Observer } from 'gsap/Observer';
+  gsap.registerPlugin(Observer);
+
+  const sec = document.querySelector<HTMLElement>('[data-st]');
+  const desktop = matchMedia('(min-width: 861px)').matches;
+  if (sec && !reduceMotion()) {
+    const slides = [...sec.querySelectorAll<HTMLElement>('[data-st-slide]')];
+    const scene = sec.querySelector<HTMLElement>('[data-st-scene]')!;
+    const label = sec.querySelector<HTMLElement>('[data-st-step]')!;
+    const prev = sec.querySelector<HTMLButtonElement>('[data-st-prev]')!;
+    const next = sec.querySelector<HTMLButtonElement>('[data-st-next]')!;
+    const n = slides.length;
+    let cur = 0, busy = false, lockUntil = 0;
+    // Each step holds the wheel until its animation has played and the wheel has gone quiet.
+    const releaseWhenDone = () => { setTimeout(() => (busy = false), Math.max(0, lockUntil - performance.now())); };
+
+    const words = slides.map((s) => ({ t: splitWords(s.querySelector('[data-st-ttl]')!), p: splitWords(s.querySelector('[data-st-text]')!) }));
+    words.forEach((w) => { gsap.set(w.t, { y: 45, opacity: 0 }); gsap.set(w.p, { y: 12, opacity: 0 }); });
+
+    const show = (i: number, dir = 1) => {
+      const old = cur;
+      cur = i;
+      slides.forEach((s, k) => s.classList.toggle('is-on', k === i || k === old));
+      gsap.to([...words[old].t, ...words[old].p], { y: -30 * dir, opacity: 0, duration: 0.35, ease: 'power2.in', stagger: 0.015,
+        onComplete: () => { if (old !== cur) slides[old].classList.remove('is-on'); } });
+      gsap.fromTo(words[i].t, { y: 45 * dir, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: 'power2.out', stagger: 0.07, delay: 0.2 });
+      gsap.fromTo(words[i].p, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: 'power2.out', stagger: 0.02, delay: 0.5 });
+      label.textContent = `Step — ${i + 1}`;
+      scene.classList.toggle('is-odd', i % 2 === 1);
+      prev.disabled = i === 0;
+      next.disabled = i === n - 1;
+    };
+    // First reveal when the section arrives.
+    ScrollTrigger.create({ trigger: sec, start: 'top center', once: true, onEnter: () => {
+      scene.classList.add('is-show');
+      gsap.to(words[0].t, { y: 0, opacity: 1, duration: 0.9, ease: 'power2.out', stagger: 0.07, delay: 0.2 });
+      gsap.to(words[0].p, { y: 0, opacity: 1, duration: 0.9, ease: 'power2.out', stagger: 0.02, delay: 0.5 });
+      prev.disabled = true;
+    } });
+
+    const go = (d: number) => { const t = cur + d; if (t < 0 || t >= n) return false; show(t, d); return true; };
+    prev.addEventListener('click', () => go(-1));
+    next.addEventListener('click', () => go(1));
+
+    // Phones: swipe left/right to change step (the page keeps scrolling normally).
+    if (!desktop) {
+      let sx = 0, sy = 0;
+      sec.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+      sec.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1);
+      }, { passive: true });
+    }
+
+    // Desktop: one wheel gesture = one step while the section is pinned; past either end, scrolling resumes.
+    if (desktop) {
+    const lenis = () => (window as any).__lenis;
+    let st: ScrollTrigger;
+    const obs = Observer.create({
+      target: window, type: 'wheel', preventDefault: true, tolerance: 12,
+      onChangeY: (self) => {
+        if (busy || performance.now() < lockUntil) return;
+        busy = true;
+        lockUntil = performance.now() + 1200;
+        const d = self.deltaY > 0 ? 1 : -1;
+        if (!go(d)) {
+          release(d);
+        }
+      },
+      onStop: releaseWhenDone, onStopDelay: 0.2,
+    });
+    obs.disable();
+    let settling = false;
+    const settle = (y: number) => {
+      if (settling) return;
+      settling = true;
+      requestAnimationFrame(() => {
+        settling = false;
+        // A jump that passed straight through (scrollbar drag, anchor link) must not be pulled back.
+        if (!st.isActive) return;
+        lenis()?.scrollTo(y, { immediate: true, force: true });
+        engage();
+      });
+    };
+    const engage = () => { lenis()?.stop(); obs.enable(); busy = false; lockUntil = performance.now() + 500; };
+    const release = (d: number) => {
+      obs.disable();
+      lenis()?.start();
+      const y = d > 0 ? st.end + 4 : st.start - 4;
+      lenis() ? lenis().scrollTo(y, { duration: 0.9 }) : window.scrollTo({ top: y, behavior: 'smooth' });
+    };
+    st = ScrollTrigger.create({
+      trigger: sec, start: 'top top', end: () => `+=${Math.max(window.innerHeight * 2, 1600)}`,
+      pin: sec.querySelector('[data-st-pin]'), pinSpacing: true, anticipatePin: 1, invalidateOnRefresh: true,
+      onEnter: () => settle(st.start + 1),
+      onEnterBack: () => settle(st.end - 1),
+      onLeave: () => obs.disable(),
+      onLeaveBack: () => obs.disable(),
+    });
+    }
+  }
+</script>

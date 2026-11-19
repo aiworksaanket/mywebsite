@@ -1,0 +1,177 @@
+---
+import Base from '../layouts/Base.astro';
+import { services, site } from '../data/site';
+---
+<Base title="Contact us" description="Tell Teknas what you need built, automated or marketed. We reply with questions and a plan.">
+  <section class="ct bg-white">
+    <div class="wrap ct-in">
+      <div class="ct-side">
+        <h1 class="t-hero ct-title">Let’s <span class="blue">talk</span></h1>
+        <p class="p ct-lead">Tell us what you need built, automated or marketed. We reply with questions and a plan for how we’d run it.</p>
+        <ol class="ct-steps">
+          <li><span>01</span>You send a short brief</li>
+          <li><span>02</span>We come back with questions</li>
+          <li><span>03</span>We agree a plan and get started</li>
+        </ol>
+        {(site.email || site.phone || site.address) && (
+          <div class="ct-direct">
+            {site.phone && <a href={`tel:${site.phone.replace(/\s/g, '')}`}>{site.phone}</a>}
+            {site.email && <a href={`mailto:${site.email}`}>{site.email}</a>}
+            {site.address && <p>{site.address}</p>}
+          </div>
+        )}
+      </div>
+
+      <form class="form" data-form data-endpoint={site.formEndpoint} novalidate>
+        <fieldset>
+          <legend class="f-label">What do you need? <span class="f-hint">Pick one or more</span></legend>
+          <div class="f-chips">
+            {services.map((s) => (
+              <button type="button" class="chip" aria-pressed="false" data-svc={s.id}>{s.title}</button>
+            ))}
+          </div>
+          <p class="f-err" data-err="svc" hidden>Pick at least one so we know where to start.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend class="f-label">How should we work?</legend>
+          <div class="f-radios">
+            <label><input type="radio" name="mode" value="white-label" checked /> <span>White-label, under our brand</span></label>
+            <label><input type="radio" name="mode" value="alongside" /> <span>Alongside our team</span></label>
+            <label><input type="radio" name="mode" value="direct" /> <span>We’re a business, working with you directly</span></label>
+          </div>
+        </fieldset>
+
+        <div class="f-row">
+          <div class="f-field">
+            <label for="f-name" class="f-label">Your name</label>
+            <input id="f-name" name="name" autocomplete="name" required />
+            <p class="f-err" data-err="name" hidden>Tell us who to reply to.</p>
+          </div>
+          <div class="f-field">
+            <label for="f-company" class="f-label">Agency or company</label>
+            <input id="f-company" name="company" autocomplete="organization" />
+          </div>
+        </div>
+        <div class="f-field">
+          <label for="f-email" class="f-label">Work email</label>
+          <input id="f-email" name="email" type="email" autocomplete="email" required />
+          <p class="f-err" data-err="email" hidden>Enter an email address like name@company.com.</p>
+        </div>
+        <div class="f-field">
+          <label for="f-brief" class="f-label">Your brief</label>
+          <textarea id="f-brief" name="brief" rows="6" required placeholder="What you need, who it’s for, the deadline, and anything already in place."></textarea>
+          <p class="f-err" data-err="brief" hidden>Add a line or two about the project.</p>
+        </div>
+
+        <div class="f-submit">
+          <button type="submit" class="pill" data-submit><span data-submit-text>Send your brief</span></button>
+          <p class="f-status" role="status" aria-live="polite" data-status></p>
+        </div>
+      </form>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .ct { padding-top: calc(var(--header-h) + var(--s6)); padding-bottom: var(--s6); }
+  .ct-in { display: grid; grid-template-columns: 1fr 1.15fr; gap: var(--s6); align-items: start; }
+  .ct-side { display: grid; gap: var(--s4); position: sticky; top: calc(var(--header-h) + var(--s4)); }
+  .ct-lead { font-size: 1.05rem; }
+  .ct-steps li { display: flex; gap: var(--s2); padding-block: 0.9rem; border-top: 1px solid var(--line); color: var(--ink); }
+  .ct-steps li:last-child { border-bottom: 1px solid var(--line); }
+  .ct-steps span { color: var(--signal); font-variant-numeric: tabular-nums; font-size: var(--t-small); padding-top: 0.15em; }
+  .ct-direct { display: grid; gap: 0.5rem; color: var(--blue); }
+
+  .form { display: grid; gap: var(--s4); padding: clamp(1.5rem, 1rem + 2vw, 3rem); border: 1px solid var(--line); }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .f-label { display: block; color: var(--ink); font-weight: 500; margin-bottom: 0.65rem; padding: 0; }
+  .f-hint { color: var(--text); font-weight: 400; font-size: var(--t-small); margin-left: 0.4rem; }
+  .f-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .chip {
+    min-height: 42px; padding: 0 1rem; border-radius: 999px; border: 1px solid var(--line); background: var(--white);
+    color: var(--blue); cursor: pointer; font-size: 0.9rem; transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+  }
+  .chip:hover { border-color: var(--blue); }
+  .chip[aria-pressed='true'] { background: var(--blue); color: var(--white); border-color: var(--blue); }
+  .f-radios { display: grid; gap: 0.55rem; color: var(--ink); }
+  .f-radios label { display: flex; align-items: center; gap: 0.6rem; cursor: pointer; }
+  .f-radios input { accent-color: var(--blue); width: 18px; height: 18px; }
+  .f-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+  .f-field { display: grid; }
+  .form input:not([type='radio']), .form textarea {
+    width: 100%; font: inherit; color: var(--ink); background: var(--white);
+    border: 0; border-bottom: 1px solid #c9ced8; border-radius: 0; padding: 0.7rem 0; min-height: 48px;
+    transition: border-color 0.3s;
+  }
+  .form textarea { resize: vertical; min-height: 130px; border: 1px solid #c9ced8; padding: 0.8rem; border-radius: 4px; }
+  .form ::placeholder { color: #737a88; }
+  .form input:hover, .form textarea:hover { border-color: var(--blue-soft); }
+  .form input:focus, .form textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 1px 0 var(--blue); }
+  .form [aria-invalid='true'] { border-color: #c2261b !important; }
+  .f-err { color: #b3221a; font-size: var(--t-small); margin-top: 0.45rem; }
+  .f-submit { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+  .f-status { max-width: 42ch; }
+  .f-status.is-ok { color: #13703a; }
+  .f-status.is-bad { color: #b3221a; }
+  @media (max-width: 900px) {
+    .ct { padding-top: calc(var(--header-h) + var(--s5)); }
+    .ct-in { grid-template-columns: 1fr; gap: var(--s5); }
+    .ct-side { position: static; }
+    .f-row { grid-template-columns: 1fr; }
+  }
+</style>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-form]')!;
+  const chips = [...form.querySelectorAll<HTMLButtonElement>('[data-svc]')];
+  const pre = new URLSearchParams(location.search).get('service')?.split(',') ?? [];
+  const showErr = (key: string, on: boolean, field?: HTMLElement) => {
+    const e = form.querySelector<HTMLElement>(`[data-err="${key}"]`);
+    if (e) { e.hidden = !on; e.id = `err-${key}`; }
+    if (field) { field.setAttribute('aria-invalid', String(on)); if (on) field.setAttribute('aria-describedby', `err-${key}`); else field.removeAttribute('aria-describedby'); }
+  };
+  chips.forEach((c) => {
+    if (pre.includes(c.dataset.svc!)) c.setAttribute('aria-pressed', 'true');
+    c.addEventListener('click', () => { c.setAttribute('aria-pressed', String(c.getAttribute('aria-pressed') !== 'true')); showErr('svc', false); });
+  });
+  const status = form.querySelector<HTMLElement>('[data-status]')!;
+  const submit = form.querySelector<HTMLButtonElement>('[data-submit]')!;
+  const submitText = form.querySelector<HTMLElement>('[data-submit-text]')!;
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    status.textContent = ''; status.className = 'f-status';
+    const name = form.querySelector<HTMLInputElement>('#f-name')!;
+    const email = form.querySelector<HTMLInputElement>('#f-email')!;
+    const brief = form.querySelector<HTMLTextAreaElement>('#f-brief')!;
+    const chosen = chips.filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.textContent?.trim());
+    const bad: HTMLElement[] = [];
+    showErr('svc', !chosen.length); if (!chosen.length) bad.push(chips[0]);
+    const nb = !name.value.trim(); showErr('name', nb, name); if (nb) bad.push(name);
+    const eb = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()); showErr('email', eb, email); if (eb) bad.push(email);
+    const bb = !brief.value.trim(); showErr('brief', bb, brief); if (bb) bad.push(brief);
+    if (bad.length) { bad[0].focus(); return; }
+
+    const endpoint = form.dataset.endpoint;
+    if (!endpoint) {
+      status.textContent = 'Sorry, this form can’t send messages yet, so nothing was sent. Please try again soon.';
+      status.classList.add('is-bad');
+      return;
+    }
+    submit.disabled = true; submitText.textContent = 'Sending…';
+    try {
+      const data = Object.fromEntries(new FormData(form).entries());
+      const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ ...data, services: chosen.join(', ') }) });
+      if (!res.ok) throw new Error(String(res.status));
+      form.reset(); chips.forEach((c) => c.setAttribute('aria-pressed', 'false'));
+      status.textContent = 'Brief sent. We’ll reply to your email with questions and next steps.';
+      status.classList.add('is-ok');
+    } catch {
+      status.textContent = 'Your brief didn’t send. Check your connection and try again.';
+      status.classList.add('is-bad');
+    } finally {
+      submit.disabled = false; submitText.textContent = 'Send your brief';
+    }
+  });
+</script>

@@ -1,0 +1,157 @@
+---
+import { reviews } from '../../data/site';
+// Bubble layout: [left%, top%, size in px]
+const spots: [number, number, number][] = [
+  [62, 52, 150], [22, 4, 170], [6, 58, 64], [36, 24, 230], [80, 2, 120],
+];
+---
+<section class="rv bg-blue" aria-labelledby="rv-title" data-rv>
+  <div class="wrap rv-in">
+    <div class="rv-left">
+      <h2 id="rv-title" class="t-m rv-title">Let their opinion speak for us</h2>
+      <div class="rv-bubbles" role="tablist" aria-label="Reviews">
+        {reviews.map((r, i) => {
+          const [x, y, s] = spots[i % spots.length];
+          return (
+            <button
+              role="tab" class={`rv-bub ${i === 0 ? 'is-on' : ''}`} data-rv-bub={i}
+              aria-selected={i === 0 ? 'true' : 'false'} aria-controls="rv-panel"
+              style={`left:${x}%;top:${y}%;width:${s}px`}
+            ><span>{r.client}</span></button>
+          );
+        })}
+      </div>
+    </div>
+
+    <div class="rv-right">
+      <div class="rv-arrows">
+        <button class="rv-arrow" data-rv-prev aria-label="Previous review"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></button>
+        <button class="rv-arrow" data-rv-next aria-label="Next review"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></button>
+      </div>
+      <div id="rv-panel" role="tabpanel" class="rv-panel" aria-live="polite">
+        {reviews.map((r, i) => (
+          <figure class={`rv-q ${i === 0 ? 'is-on' : ''}`} data-rv-q={i} hidden={i !== 0}>
+            {r.sample && <span class="sample">Sample</span>}
+            <figcaption><strong>{r.client}</strong><span>{r.who}</span></figcaption>
+            <blockquote><p>“{r.text}”</p></blockquote>
+          </figure>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .rv { position: relative; z-index: 2; overflow: hidden; }
+  .rv-in { display: grid; grid-template-columns: 1.15fr 1fr; gap: var(--s5); padding-block: var(--s5); min-height: 640px; }
+  .rv-left { position: relative; display: grid; grid-template-rows: auto 1fr; }
+  .rv-title { color: var(--white); max-width: 12ch; position: relative; z-index: 3; pointer-events: none; }
+  .rv-bubbles { position: relative; z-index: 1; min-height: 440px; }
+  .rv-bub {
+    position: absolute; aspect-ratio: 1; border-radius: 50%; border: 0; cursor: pointer;
+    background: var(--blue-2); color: var(--on-blue-2);
+    display: grid; place-items: center; font-size: 0.9rem; letter-spacing: -0.01em;
+    transition: background-color 0.5s var(--ease), color 0.5s, filter 0.3s;
+  }
+  .rv-bub:hover { filter: brightness(1.12); }
+  .rv-bub.is-on { background: var(--white); color: var(--blue); }
+  .rv-right { display: grid; align-content: start; gap: var(--s4); padding-top: var(--s2); }
+  .rv-arrows { display: flex; gap: 0.6rem; justify-content: flex-end; }
+  .rv-arrow { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgb(255 255 255 / 0.7); background: transparent; color: var(--white); display: grid; place-items: center; cursor: pointer; transition: background-color 0.3s, color 0.3s; }
+  .rv-arrow svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+  .rv-arrow:hover { background: var(--white); color: var(--blue); }
+  .rv-q { margin: 0; display: grid; gap: var(--s3); justify-items: start; }
+  .rv-q[hidden] { display: none; }
+  .rv-q.is-on { animation: rv-in 0.7s var(--ease); }
+  @keyframes rv-in { from { opacity: 0; transform: translateY(14px); } }
+  .rv-q figcaption { display: grid; gap: 0.25rem; font-size: var(--t-small); color: var(--on-blue-2); }
+  .rv-q figcaption strong { color: var(--white); font-weight: 500; }
+  .rv-q blockquote { margin: 0; }
+  .rv-q p { font-size: var(--t-s); line-height: 1.4; color: var(--white); max-width: 34ch; }
+  @media (max-width: 860px) {
+    .rv-in { grid-template-columns: 1fr; min-height: 0; }
+    .rv-bubbles {
+      min-height: 0; display: flex; flex-wrap: nowrap; gap: 0.6rem; margin-top: var(--s4);
+      overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+      margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter);
+    }
+    .rv-bubbles::-webkit-scrollbar { display: none; }
+    .rv-bub { position: static; flex: none; width: 104px !important; scroll-snap-align: start; }
+    .rv-arrows { justify-content: flex-start; }
+  }
+</style>
+
+<script>
+  const sec = document.querySelector<HTMLElement>('[data-rv]');
+  if (sec) {
+    const bubs = [...sec.querySelectorAll<HTMLButtonElement>('[data-rv-bub]')];
+    const qs = [...sec.querySelectorAll<HTMLElement>('[data-rv-q]')];
+    let cur = 0;
+    const set = (i: number) => {
+      cur = (i + qs.length) % qs.length;
+      bubs.forEach((b, k) => { b.classList.toggle('is-on', k === cur); b.setAttribute('aria-selected', String(k === cur)); });
+      qs.forEach((q, k) => { q.hidden = k !== cur; q.classList.toggle('is-on', k === cur); });
+    };
+    // A press that moved more than a few pixels was a drag, not a click.
+    let down = { x: 0, y: 0 };
+    sec.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; }, true);
+    bubs.forEach((b, i) => b.addEventListener('click', (e) => {
+      const moved = e.detail > 0 && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6;
+      if (!moved) set(i);
+    }));
+    sec.querySelector('[data-rv-prev]')!.addEventListener('click', () => set(cur - 1));
+    sec.querySelector('[data-rv-next]')!.addEventListener('click', () => set(cur + 1));
+
+    // Desktop: bubbles drop in with physics and can be dragged around.
+    const box = sec.querySelector<HTMLElement>('.rv-bubbles')!;
+    const desktop = matchMedia('(min-width: 861px) and (hover: hover)').matches;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (desktop && !reduce) {
+      const io = new IntersectionObserver(async ([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        const M = (await import('matter-js')).default;
+        const W = box.clientWidth, H = box.clientHeight;
+        const engine = M.Engine.create({ gravity: { x: 0, y: 1 } });
+        const wall = { isStatic: true, render: { visible: false } };
+        M.Composite.add(engine.world, [
+          M.Bodies.rectangle(W / 2, H + 50, W * 2, 100, wall),
+          M.Bodies.rectangle(-50, H / 2, 100, H * 4, wall),
+          M.Bodies.rectangle(W + 50, H / 2, 100, H * 4, wall),
+          M.Bodies.rectangle(W / 2, -H * 2.5, W * 2, 100, wall),
+        ]);
+        const bodies = bubs.map((b, i) => {
+          const r = b.offsetWidth / 2;
+          const body = M.Bodies.circle(Math.min(W - r, Math.max(r, b.offsetLeft + r)), -r - i * 160, r, { restitution: 0.35, friction: 0.08, frictionAir: 0.012 });
+          b.style.left = '0'; b.style.top = '0';
+          return { b, body, r };
+        });
+        M.Composite.add(engine.world, bodies.map((x) => x.body));
+        const mouse = M.Mouse.create(box);
+        const mc = M.MouseConstraint.create(engine, { mouse, constraint: { stiffness: 0.2 } });
+        (mouse as any).element.removeEventListener('wheel', (mouse as any).mousewheel);
+        (mouse as any).element.removeEventListener('DOMMouseScroll', (mouse as any).mousewheel);
+        M.Composite.add(engine.world, mc);
+        let last = performance.now(), visible = true;
+        new IntersectionObserver(([v]) => { visible = v.isIntersecting; }).observe(box);
+        const loop = (t: number) => {
+          if (visible) {
+            M.Engine.update(engine, Math.min(32, t - last));
+            // Keep every bubble inside the box, however hard it is thrown.
+            bodies.forEach(({ body, r }) => {
+              const x = Math.min(W - r, Math.max(r, body.position.x));
+              const y = Math.min(H - r, body.position.y);
+              if (x !== body.position.x || y !== body.position.y) { M.Body.setPosition(body, { x, y }); M.Body.setVelocity(body, { x: 0, y: 0 }); }
+              if (M.Vector.magnitude(body.velocity) > 40) M.Body.setVelocity(body, M.Vector.mult(M.Vector.normalise(body.velocity), 40));
+            });
+            bodies.forEach(({ b, body, r }) => { b.style.transform = `translate(${body.position.x - r}px, ${body.position.y - r}px) rotate(${body.angle}rad)`; });
+          }
+          last = t;
+          requestAnimationFrame(loop);
+        };
+        requestAnimationFrame(loop);
+      }, { threshold: 0.3 });
+      io.observe(box);
+    }
+  }
+</script>

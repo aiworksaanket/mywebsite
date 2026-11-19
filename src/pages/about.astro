@@ -1,0 +1,47 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import About from '../components/home/About.astro';
+import Industries from '../components/home/Industries.astro';
+import Faq from '../components/Faq.astro';
+
+const principles = [
+  { title: 'An extension of your team', text: 'We work inside your process, to your deadlines, as if we sat in your office.' },
+  { title: 'Your brand first', text: 'Work can go out under your agency’s name. The credit goes to whoever owns the client.' },
+  { title: 'One partner for everything', text: 'Build, automate and market under one roof, so nothing gets lost between suppliers.' },
+  { title: 'Clear handovers', text: 'You always know what is done, what is next and who is doing it.' },
+];
+---
+<Base title="About us" description="Teknas is a flexible build, automation and marketing partner for agencies and growing businesses.">
+  <PageHead before="We are" brand="Teknas," after="the team behind your team" lead="Agencies win work that needs a website, an app, an automation and a campaign, often for one client. We cover all of it, so you can say yes without hiring for every skill." />
+
+  <About overlap={false} cta={false} />
+
+  <section class="pr bg-white">
+    <div class="wrap pr-in">
+      <h2 class="t-l blue pr-title">How we work with you</h2>
+      <ul class="pr-list">
+        {principles.map((p) => (
+          <li>
+            <h3 class="t-m blue">{p.title}</h3>
+            <p class="p">{p.text}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <Industries />
+  <Faq />
+</Base>
+
+<style>
+  .pr { padding-block: var(--s6); }
+  .pr-in { display: grid; grid-template-columns: 1fr 1.4fr; gap: var(--s5); }
+  .pr-title { max-width: 10ch; }
+  .pr-list { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4) var(--s4); }
+  .pr-list li { display: grid; gap: var(--s2); align-content: start; padding-top: var(--s3); border-top: 1px solid var(--line); }
+  @media (max-width: 860px) {
+    .pr-in, .pr-list { grid-template-columns: 1fr; }
+  }
+</style>
