@@ -20,8 +20,8 @@ const arts: Record<string, { cx: number; cy: number; r: number; rx?: number }[]>
   <div class="wrap svc-body">
     <div class="svc-vis" aria-hidden="true">
       <div class="svc-pin">
-        {services.map((s, k) => (
-          <svg viewBox="0 0 400 400" class={`svc-art ${k === 0 ? 'is-on' : ''}`} data-art={s.id}>
+        {services.map((s) => (
+          <svg viewBox="0 0 400 400" class="svc-art" data-art={s.id}>
             {arts[s.id].map((c, i) => (
               <ellipse cx={c.cx} cy={c.cy} rx={c.r} ry={c.rx ? c.r * 0.62 : c.r} style={`--i:${i}`} />
             ))}
@@ -51,7 +51,7 @@ const arts: Record<string, { cx: number; cy: number; r: number; rx?: number }[]>
   .svc-head { height: 100svh; display: grid; align-items: center; overflow: hidden; border-bottom: 1px solid var(--line); }
   .svc-title {
     font-size: clamp(5rem, 2rem + 13vw, 15rem); font-weight: 400; letter-spacing: -0.03em; line-height: 0.9;
-    width: max-content; transform-origin: 0 50%;
+    width: max-content; margin-inline: auto; transform-origin: 50% 50%;
   }
   .svc-body { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5); padding-block: var(--s6); }
   .svc-vis { position: relative; }
@@ -88,10 +88,20 @@ const arts: Record<string, { cx: number; cy: number; r: number; rx?: number }[]>
   const sec = document.querySelector<HTMLElement>('[data-svc]');
   if (sec) {
     const arts = sec.querySelectorAll<SVGSVGElement>('[data-art]');
-    sec.querySelectorAll<HTMLElement>('[data-svc-item]').forEach((item) => {
+    // Each service shows its own artwork while it crosses the middle of the screen.
+    // refreshPriority -1: measured after the pinned "Services" title above adds its scroll
+    // distance; measured before it, every trigger fired ~0.9 screens early and the last
+    // artwork appeared on the third service and simply stayed for the fourth.
+    // Nothing is drawn until the first service arrives, so its rings draw in like the
+    // others; scrolling back above it clears them again.
+    const show = (id: string | null) => arts.forEach((a) => a.classList.toggle('is-on', a.dataset.art === id));
+    sec.querySelectorAll<HTMLElement>('[data-svc-item]').forEach((item, i) => {
       ScrollTrigger.create({
-        trigger: item, start: 'top 55%', end: 'bottom 55%',
-        onToggle: (st) => { if (st.isActive) arts.forEach((a) => a.classList.toggle('is-on', a.dataset.art === item.dataset.svcItem)); },
+        trigger: item, start: 'top 55%', end: 'bottom 55%', refreshPriority: -1,
+        onToggle: (st) => {
+          if (st.isActive) show(item.dataset.svcItem ?? null);
+          else if (i === 0 && st.direction < 0) show(null);
+        },
       });
     });
 
@@ -100,11 +110,10 @@ const arts: Record<string, { cx: number; cy: number; r: number; rx?: number }[]>
       const title = sec.querySelector<HTMLElement>('[data-svc-title]')!;
       const mm = gsap.matchMedia();
       mm.add('(min-width: 861px)', () => {
-        const startScale = 0.32;
-        const startX = () => (head.clientWidth - title.offsetWidth * startScale) / 2 - title.getBoundingClientRect().left + head.getBoundingClientRect().left + (gsap.getProperty(title, 'x') as number);
-        gsap.fromTo(title, { scale: startScale, x: startX }, {
-          scale: 1, x: 0, ease: 'none',
-          scrollTrigger: { trigger: head, start: 'top top', end: '+=90%', pin: true, scrub: 0.8, invalidateOnRefresh: true },
+        // Centred throughout: the title only grows in place, it never drifts sideways.
+        gsap.fromTo(title, { scale: 0.32 }, {
+          scale: 1, ease: 'none',
+          scrollTrigger: { trigger: head, start: 'top top', end: '+=54%', pin: true, scrub: 0.8, invalidateOnRefresh: true },
         });
       });
       gsap.from(sec.querySelectorAll('[data-svc-item] > *'), {
@@ -112,5 +121,7 @@ const arts: Record<string, { cx: number; cy: number; r: number; rx?: number }[]>
         scrollTrigger: { trigger: sec.querySelector('.svc-list'), start: 'top 80%', once: true },
       });
     }
+    ScrollTrigger.sort();
+    ScrollTrigger.refresh();
   }
 </script>

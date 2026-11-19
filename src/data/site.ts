@@ -21,7 +21,9 @@ export const nav = [
 export const hero = {
   before: 'Welcome to',
   brand: 'Teknas,',
-  after: 'the team that helps agencies and businesses build, automate and market their digital products',
+  // Two lines on wide screens: line one ends after "businesses".
+  after: 'we help businesses',
+  line2: 'build, automate and market what’s next.',
 };
 
 export const about = {

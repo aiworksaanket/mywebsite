@@ -5,7 +5,7 @@ const { overlap = true, cta = true } = Astro.props;
 ---
 <section class:list={['about bg-blue', { 'is-overlap': overlap }]} aria-label="About Teknas" data-about>
   <div class="wrap">
-    <p class="t-s about-intro" data-light>{about.intro}</p>
+    <p class="t-m about-intro" data-light>{about.intro}</p>
 
     <div class="about-points" data-points>
       <svg class="about-lines" aria-hidden="true" data-lines><path data-line="0" /><path data-line="1" /></svg>
@@ -19,7 +19,7 @@ const { overlap = true, cta = true } = Astro.props;
             </span>
           </div>
           <div class="about-copy">
-            <h2 class="t-m">{p.title}</h2>
+            <h2 class="t-l">{p.title}</h2>
             <p class="p">{p.text}</p>
           </div>
         </div>
@@ -33,7 +33,7 @@ const { overlap = true, cta = true } = Astro.props;
 <style>
   .about { position: relative; z-index: 2; padding-block: var(--s6); overflow: hidden; }
   .about.is-overlap { margin-top: -100svh; }
-  .about-intro { max-width: 30ch; margin-left: auto; margin-right: 8%; color: var(--white); }
+  .about-intro { max-width: 28ch; margin-left: auto; margin-right: 6%; color: var(--white); line-height: 1.22; }
   .about-points { position: relative; margin-top: var(--s6); display: grid; gap: clamp(3rem, 2rem + 6vw, 8rem); }
   .about-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
   .about-lines path { fill: none; stroke: rgb(255 255 255 / 0.55); stroke-width: 1; }
@@ -42,14 +42,15 @@ const { overlap = true, cta = true } = Astro.props;
   .about-row .about-copy { order: 1; padding-left: 4%; }
   .about-row.is-flip .about-fig { order: 1; }
   .about-row.is-flip .about-copy { order: 2; padding-left: 0; }
-  .about-copy { display: grid; gap: var(--s2); }
+  .about-copy { display: grid; gap: var(--s3); }
+  .about-copy .p { font-size: var(--t-s); line-height: 1.45; max-width: 32ch; }
   .about-copy h2 { color: var(--white); }
 
-  .orbit { position: relative; display: block; width: clamp(110px, 9vw, 150px); aspect-ratio: 1; }
+  .orbit { position: relative; display: block; width: clamp(150px, 15vw, 250px); aspect-ratio: 1; }
   .orbit-ring { position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgb(255 255 255 / 0.55); }
-  .orbit-core { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--white); box-shadow: 0 0 0 6px rgb(255 255 255 / 0.08); }
+  .orbit-core { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--white); box-shadow: 0 0 0 9px rgb(255 255 255 / 0.08); }
   .orbit-spin { position: absolute; inset: 0; transform: rotate(20deg); }
-  .orbit-dot { position: absolute; left: 50%; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 3px rgb(240 88 42 / 0.25); }
+  .orbit-dot { position: absolute; left: 50%; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 4px rgb(240 88 42 / 0.25); }
 
   .about-cta { margin-top: var(--s6); display: flex; justify-content: center; }
 
