@@ -25,13 +25,29 @@ const { variant = 'hero', class: cls } = Astro.props;
 </style>
 
 <script>
+  import { scroll, motionValue, springValue } from 'motion';
   import { reduceMotion } from '../scripts/motion';
   document.querySelectorAll<HTMLElement>('[data-glass]').forEach((host) => {
+    const variant = host.dataset.glass as 'hero' | 'footer' | 'grow';
+    const reduce = reduceMotion();
+    // Hero: scroll progress through the band, smoothed by a spring (Motion).
+    const raw = motionValue(0);
+    const progress = reduce || variant !== 'hero' ? raw : springValue(raw, { stiffness: 60, damping: 20, restDelta: 0.0005 });
+    if (variant === 'hero' && !reduce) {
+      const stage = host.closest<HTMLElement>('.top-stage') ?? host;
+      scroll((p: number) => raw.set(p), { target: stage, offset: ['start end', 'end end'] });
+    }
     let started = false;
     const start = async () => {
       if (started) return; started = true;
       const { mountGlass, canWebGL } = await import('../scripts/glass');
-      if (canWebGL()) mountGlass(host, { reduce: reduceMotion(), variant: host.dataset.glass as 'hero' | 'footer' | 'grow' });
+      if (!canWebGL()) return;
+      if (variant === 'hero') {
+        const { mountChain } = await import('../scripts/chain');
+        mountChain(host, { reduce, progress });
+      } else {
+        mountGlass(host, { reduce, variant });
+      }
     };
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { start(); io.disconnect(); } }, { rootMargin: '200px' });
     io.observe(host);
