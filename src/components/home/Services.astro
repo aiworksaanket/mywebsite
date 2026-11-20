@@ -53,20 +53,21 @@ const arts: Record<string, { cx: number; cy: number; r: number; rx?: number }[]>
     font-size: clamp(5rem, 2rem + 13vw, 15rem); font-weight: 400; letter-spacing: -0.03em; line-height: 0.9;
     width: max-content; margin-inline: auto; transform-origin: 50% 50%;
   }
-  .svc-body { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5); padding-block: var(--s6); }
+  .svc-body { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5); }
   .svc-vis { position: relative; }
   .svc-pin { position: sticky; top: calc(50svh - 200px); width: min(100%, 400px); aspect-ratio: 1; margin-inline: auto; }
   .svc-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .svc-art ellipse {
     fill: none; stroke: var(--blue-2); stroke-width: 1; vector-effect: non-scaling-stroke;
     opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(0.6);
-    transition: opacity 0.7s var(--ease), transform 1.2s var(--ease);
-    transition-delay: calc(var(--i) * 45ms);
+    will-change: opacity, transform;
   }
+  /* Reduced motion only: the artwork simply swaps. Otherwise scroll drives every ring. */
   .svc-art.is-on ellipse { opacity: calc(1 - var(--i) * 0.07); transform: scale(1); }
   .svc-list { display: grid; }
   .svc-art-m { display: none; }
-  .svc-item { min-height: 56svh; display: grid; align-content: center; gap: var(--s3); padding-block: var(--s4); }
+  .svc-item { min-height: 100svh; display: grid; align-content: center; gap: var(--s3); padding-block: var(--s4); }
+  .svc-item > * { will-change: opacity, transform; }
   .svc-item h3 { max-width: 14ch; }
   .svc-more { justify-self: start; color: var(--blue); margin-top: var(--s1); }
 
@@ -74,7 +75,9 @@ const arts: Record<string, { cx: number; cy: number; r: number; rx?: number }[]>
     .svc-head { height: auto; padding-block: var(--s6) var(--s5); }
     .svc-body { grid-template-columns: 1fr; padding-top: var(--s4); }
     .svc-vis { display: none; }
+    .svc-body { padding-block: var(--s6); }
     .svc-item { min-height: 0; padding-block: var(--s4); border-bottom: 1px solid var(--line); }
+    .svc-item > * { will-change: auto; }
     .svc-art-m { display: block; width: 62%; max-width: 260px; justify-self: center; overflow: visible; margin-bottom: var(--s2); }
     .svc-art-m ellipse { fill: none; stroke: var(--blue-2); stroke-width: 1; vector-effect: non-scaling-stroke; }
   }
@@ -85,25 +88,19 @@ const arts: Record<string, { cx: number; cy: number; r: number; rx?: number }[]>
 
 <script>
   import { gsap, ScrollTrigger, reduceMotion } from '../../scripts/motion';
+  import { animate } from 'motion';
   const sec = document.querySelector<HTMLElement>('[data-svc]');
   if (sec) {
     const arts = sec.querySelectorAll<SVGSVGElement>('[data-art]');
-    // Each service shows its own artwork while it crosses the middle of the screen.
-    // refreshPriority -1: measured after the pinned "Services" title above adds its scroll
-    // distance; measured before it, every trigger fired ~0.9 screens early and the last
-    // artwork appeared on the third service and simply stayed for the fourth.
-    // Nothing is drawn until the first service arrives, so its rings draw in like the
-    // others; scrolling back above it clears them again.
-    const show = (id: string | null) => arts.forEach((a) => a.classList.toggle('is-on', a.dataset.art === id));
-    sec.querySelectorAll<HTMLElement>('[data-svc-item]').forEach((item, i) => {
-      ScrollTrigger.create({
-        trigger: item, start: 'top 55%', end: 'bottom 55%', refreshPriority: -1,
-        onToggle: (st) => {
-          if (st.isActive) show(item.dataset.svcItem ?? null);
-          else if (i === 0 && st.direction < 0) show(null);
-        },
-      });
-    });
+    const items = [...sec.querySelectorAll<HTMLElement>('[data-svc-item]')];
+    if (reduceMotion()) {
+      // No scroll-linked motion: each service's artwork appears while it is centred.
+      const show = (id: string | null) => arts.forEach((a) => a.classList.toggle('is-on', a.dataset.art === id));
+      items.forEach((item) => ScrollTrigger.create({
+        trigger: item, start: 'top 50%', end: 'bottom 50%', refreshPriority: -1,
+        onToggle: (st) => show(st.isActive ? item.dataset.svcItem ?? null : null),
+      }));
+    }
 
     if (!reduceMotion()) {
       const head = sec.querySelector<HTMLElement>('[data-svc-head]')!;
@@ -116,10 +113,64 @@ const arts: Record<string, { cx: number; cy: number; r: number; rx?: number }[]>
           scrollTrigger: { trigger: head, start: 'top top', end: '+=54%', pin: true, scrub: 0.8, invalidateOnRefresh: true },
         });
       });
-      gsap.from(sec.querySelectorAll('[data-svc-item] > *'), {
-        y: 30, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: 0.06, clearProps: 'transform,opacity',
-        scrollTrigger: { trigger: sec.querySelector('.svc-list'), start: 'top 80%', once: true },
-      });
+      // Desktop: every service owns a full screen. Its copy rises in as it nears the
+      // middle, holds while centred, and lifts away as the next one arrives, so only
+      // one service reads at a time. Scrubbed straight from scroll position (Lenis
+      // smooths the input), so it never snaps or waits and follows scroll speed.
+      const stops: Array<() => void> = [];
+      const mq = window.matchMedia('(min-width: 861px)');
+      const wire = () => {
+        stops.splice(0).forEach((f) => f());
+        if (!mq.matches) return;
+        items.forEach((item) => {
+          // Motion animations, paused and scrubbed by this item's scroll progress. GSAP
+          // supplies the progress because it re-measures after the pinned title above
+          // changes the page height; Motion's own scroll() cached the old layout and ran
+          // the last service ~190px late.
+          const anims: ReturnType<typeof animate>[] = [];
+          const drive = (a: ReturnType<typeof animate>) => { a.pause(); anims.push(a); };
+          // Its artwork rides the same scroll range, so it draws in, holds and clears
+          // exactly with its service, at whatever speed the visitor scrolls (fast flick:
+          // it races; slow drag: it eases; scroll back: it rewinds). The last one leaves
+          // with the last service instead of hanging on into the next section.
+          const art = sec.querySelector<SVGSVGElement>(`[data-art="${item.dataset.svcItem}"]`);
+          // Progress runs 0→1 while the service crosses the screen (0.5 = centred).
+          // Rings draw in over 0.24–0.42, then REST, fully drawn and still, through the
+          // middle, then clear over 0.58–0.76. A neighbour's rings are therefore gone
+          // before the next set starts, and the artwork is never mid-move while its
+          // service is being read. Eased per segment so rings settle rather than slide.
+          const ease = ['linear', 'easeOut', 'linear', 'easeIn', 'linear'] as const;
+          art?.querySelectorAll<SVGEllipseElement>('ellipse').forEach((ring, k, all) => {
+            const o = 1 - k * 0.07;
+            const inAt = 0.24 + k * 0.007;                      // outer ring first in...
+            const outAt = 0.58 + (all.length - 1 - k) * 0.007;  // ...inner ring first out
+            drive(animate(ring, {
+              opacity: [0, 0, o, o, 0, 0],
+              transform: ['scale(0.6)', 'scale(0.6)', 'scale(1)', 'scale(1)', 'scale(1.1)', 'scale(1.1)'],
+            }, { duration: 1, ease: [...ease], times: [0, inAt, inAt + 0.12, outAt, outAt + 0.12, 1] }));
+          });
+          [...item.children].forEach((el, k) => {
+            if (el.classList.contains('svc-art-m')) return;
+            const lag = (k - 1) * 0.02; // headline leads, copy and button follow a beat behind
+            // Both ends pinned with explicit 0/1 keyframes: left open, the browser fills
+            // them from the element's resting style and off-screen copy pops back to full.
+            drive(animate(el, { opacity: [0, 0, 1, 1, 0, 0], y: [80, 80, 0, 0, -80, -80] }, {
+              duration: 1, ease: [...ease], times: [0, 0.24 + lag, 0.4 + lag, 0.6 - lag, 0.76 - lag, 1],
+            }));
+          });
+          // Kept just inside the ends so a paused animation never counts as finished.
+          const seek = (p: number) => { const t = Math.min(0.999, Math.max(0.001, p)); anims.forEach((a) => { a.time = t; }); };
+          const st = ScrollTrigger.create({
+            trigger: item, start: 'top bottom', end: 'bottom top', refreshPriority: -1,
+            onUpdate: (self) => seek(self.progress),
+            onRefresh: (self) => seek(self.progress),
+          });
+          seek(st.progress);
+          stops.push(() => { st.kill(); anims.forEach((a) => a.stop()); });
+        });
+      };
+      wire();
+      mq.addEventListener('change', wire);
     }
     ScrollTrigger.sort();
     ScrollTrigger.refresh();
