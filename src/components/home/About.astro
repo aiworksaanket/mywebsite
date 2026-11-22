@@ -3,7 +3,7 @@ import { about } from '../../data/site';
 interface Props { overlap?: boolean; cta?: boolean }
 const { overlap = true, cta = true } = Astro.props;
 ---
-<section class:list={['about bg-blue', { 'is-overlap': overlap }]} aria-label="About Teknas" data-about>
+<section class:list={['about bg-blue', { 'is-overlap': overlap }]} aria-label="About OneVisionMinds" data-about>
   <div class="wrap">
     <p class="t-m about-intro" data-light>{about.intro}</p>
 

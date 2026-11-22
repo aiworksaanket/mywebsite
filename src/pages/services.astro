@@ -5,7 +5,7 @@ import Steps from '../components/home/Steps.astro';
 import Faq from '../components/Faq.astro';
 import { services } from '../data/site';
 ---
-<Base title="Services" description="Websites, apps, business automation and marketing: everything Teknas builds, automates and markets for agencies and businesses.">
+<Base title="Services" description="Websites, apps, business automation and marketing: everything OneVisionMinds builds, automates and markets for agencies and businesses.">
   <PageHead before="Everything we" brand="build, automate and market" after="for you" lead="Bring us one service or all four. Each works on its own, and together they take a product from first idea to steady growth.">
     <nav class="jump" aria-label="Services on this page">
       {services.map((s) => <a href={`#${s.id}`} class="pill pill--ghost jump-link">{s.title}</a>)}

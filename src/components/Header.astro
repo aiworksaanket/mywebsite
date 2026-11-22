@@ -5,7 +5,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 ---
 <header class="hdr" data-hdr>
   <div class="wrap hdr-in">
-    <a href="/" class="hdr-logo" aria-label="Teknas home"><Logo /></a>
+    <a href="/" class="hdr-logo" aria-label="OneVisionMinds home"><Logo /></a>
     <nav class="hdr-nav" aria-label="Main">
       <ul>
         {nav.map((n) => (
@@ -95,6 +95,21 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
     if (!open) onScroll();
   };
   btn.addEventListener('click', () => setOpen(!isOpen()));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) { setOpen(false); btn.focus(); } });
+  document.addEventListener('keydown', (e) => {
+    if (!isOpen()) return;
+    if (e.key === 'Escape') { setOpen(false); btn.focus(); return; }
+    // Keep Tab inside the open menu (button + its links); it used to walk into the
+    // page hidden behind the overlay.
+    if (e.key === 'Tab') {
+      const items = [btn, ...menu.querySelectorAll<HTMLElement>('a, button')];
+      const i = items.indexOf(document.activeElement as HTMLElement);
+      const nextI = e.shiftKey ? (i <= 0 ? items.length - 1 : i - 1) : (i === -1 || i === items.length - 1 ? 0 : i + 1);
+      e.preventDefault();
+      items[nextI].focus();
+    }
+  });
+  // The menu exists only on narrow screens: widening past it (rotating a tablet) with
+  // the menu open hid the button but left the page locked.
+  matchMedia('(min-width: 901px)').addEventListener('change', (m) => { if (m.matches && isOpen()) setOpen(false); });
   menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
 </script>

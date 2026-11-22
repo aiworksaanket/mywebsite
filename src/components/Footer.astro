@@ -23,13 +23,13 @@ const year = new Date().getFullYear();
       {site.email && <a href={`mailto:${site.email}`}>{site.email}</a>}
       {site.address && <p>{site.address}</p>}
       {!site.phone && !site.email && <a href="/contact" class="ftr-phone">Send us a brief</a>}
-      <p class="ftr-name">Teknas</p>
+      <p class="ftr-name">OneVisionMinds</p>
       {site.socials.length > 0 && <ul class="ftr-social">{site.socials.map((s) => <li><a href={s.href}>{s.label}</a></li>)}</ul>}
     </div>
   </div>
   <div class="wrap ftr-base">
-    <a href="/" class="ftr-logo" aria-label="Teknas home"><Logo /></a>
-    <p>© {year} Teknas</p>
+    <a href="/" class="ftr-logo" aria-label="OneVisionMinds home"><Logo /></a>
+    <p>© {year} OneVisionMinds</p>
   </div>
 </footer>
 
@@ -53,6 +53,11 @@ const year = new Date().getFullYear();
   .ftr-grid ul { display: grid; gap: 0.5rem; }
   .ftr-grid a { text-decoration: none; color: var(--blue); font-size: var(--t-s); letter-spacing: -0.015em; }
   .ftr-grid a:hover { text-decoration: underline; }
+  /* Touch screens: same look, taller hit area (links were ~22px tall). */
+  @media (pointer: coarse) {
+    .ftr-grid ul { gap: 0; }
+    .ftr-grid ul a, .ftr-contact a { display: inline-flex; align-items: center; min-height: 44px; }
+  }
   .ftr-contact { display: grid; gap: 0.5rem; justify-items: end; text-align: right; color: var(--text); }
   .ftr-phone { font-size: var(--t-m) !important; }
   .ftr-name { font-size: var(--t-small); }

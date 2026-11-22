@@ -139,7 +139,7 @@ export function mountChain(host: HTMLElement, { reduce, progress }: Opts) {
   panel.position.set(-14, 34, 14);
   panel.lookAt(0, 0, 0);
   envScene.add(panel);
-  scene.environment = pmrem.fromScene(envScene, 0.05).texture;
+  scene.environment = pmrem.fromScene(envScene, 0.04).texture;
   scene.environmentIntensity = 0.8;
   scene.add(new THREE.HemisphereLight('#bcd6ff', '#0a2a80', 1.1));
   const key = new THREE.DirectionalLight('#e6f0ff', 1.6);

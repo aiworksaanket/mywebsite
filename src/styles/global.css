@@ -150,6 +150,8 @@ html { scrollbar-color: var(--blue) var(--paper); }
 .dotlink::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; transition: transform 0.5s var(--ease); }
 .dotlink:hover::before { transform: scale(1.8); }
 .dotlink:hover { text-decoration: underline; }
+/* Touch screens: give text links a finger-sized hit area (they were ~22px tall). */
+@media (pointer: coarse) { .dotlink { min-height: 44px; } }
 
 .tagpill {
   display: inline-flex; align-items: center; min-height: 28px; padding: 0 0.8rem; border-radius: 999px;

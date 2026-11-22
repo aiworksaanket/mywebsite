@@ -4,7 +4,7 @@ import PageHead from '../components/PageHead.astro';
 import { cases } from '../data/site';
 const tags = [...new Set(cases.flatMap((c) => c.tags))];
 ---
-<Base title="Clients success" description="Projects Teknas has built, automated and marketed for agencies and businesses.">
+<Base title="Clients success" description="Projects OneVisionMinds has built, automated and marketed for agencies and businesses.">
   <PageHead before="Clients" brand="success" lead="Websites, apps, automations and campaigns delivered for agencies and businesses, many under a partner’s brand." />
 
   <section class="wk bg-white">
@@ -64,6 +64,7 @@ const tags = [...new Set(cases.flatMap((c) => c.tags))];
 </style>
 
 <script>
+  import { ScrollTrigger } from '../scripts/motion';
   const btns = document.querySelectorAll<HTMLButtonElement>('[data-f]');
   const cards = document.querySelectorAll<HTMLElement>('[data-wk] > li');
   const empty = document.querySelector<HTMLElement>('[data-wk-empty]')!;
@@ -72,5 +73,7 @@ const tags = [...new Set(cases.flatMap((c) => c.tags))];
     let shown = 0;
     cards.forEach((c) => { const ok = b.dataset.f === 'all' || c.dataset.tags!.split('|').includes(b.dataset.f!); c.hidden = !ok; if (ok) shown++; });
     empty.hidden = shown > 0;
+    // Filtering changes the page height; re-measure scroll animations below the grid.
+    ScrollTrigger.refresh();
   }));
 </script>

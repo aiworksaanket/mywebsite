@@ -161,20 +161,45 @@ const circles = [
     if (desktop) {
     const lenis = () => (window as any).__lenis;
     let st: ScrollTrigger;
+    // One step per gesture, or leave the section past either end.
+    // A wheel/swipe stays "busy" until the gesture goes quiet (Observer onStop). Keys
+    // have no such end, so they use only a short time gate; with the busy flag they
+    // locked the section after the first press.
+    const stepOrRelease = (d: number, fromKey = false) => {
+      if ((!fromKey && busy) || performance.now() < lockUntil) return;
+      if (!fromKey) busy = true;
+      lockUntil = performance.now() + (fromKey ? 650 : 1200);
+      if (!go(d)) release(d);
+    };
+    // Wheel AND touch: a wide touchscreen (iPad landscape, touch laptop) counts as
+    // "desktop" here too, and with only the wheel watched its swipes did nothing while
+    // page scrolling was stopped, trapping the visitor. wheelSpeed -1 makes a wheel
+    // scroll down and a finger swipe up both report a negative deltaY (= next step).
     const obs = Observer.create({
-      target: window, type: 'wheel', preventDefault: true, tolerance: 12,
-      onChangeY: (self) => {
-        if (busy || performance.now() < lockUntil) return;
-        busy = true;
-        lockUntil = performance.now() + 1200;
-        const d = self.deltaY > 0 ? 1 : -1;
-        if (!go(d)) {
-          release(d);
-        }
-      },
+      target: window, type: 'wheel,touch', wheelSpeed: -1, preventDefault: true, tolerance: 12,
+      onChangeY: (self) => stepOrRelease(self.deltaY < 0 ? 1 : -1),
       onStop: releaseWhenDone, onStopDelay: 0.2,
     });
     obs.disable();
+    // Keyboard: page scrolling is stopped while the section holds the page, so the keys
+    // that normally scroll must step through it instead, or visitors are stuck here.
+    let held = false;
+    const onKey = (e: KeyboardEvent) => {
+      if (!held || e.altKey || e.ctrlKey || e.metaKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      const k = e.key;
+      let d = 0;
+      if (k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey)) d = 1;
+      else if (k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && e.shiftKey)) d = -1;
+      else if (k === 'End') { e.preventDefault(); release(1); return; }
+      else if (k === 'Home') { e.preventDefault(); release(-1); return; }
+      // Space on a focused button presses it; leave that alone.
+      if (!d || (k === ' ' && t?.tagName === 'BUTTON')) return;
+      e.preventDefault();
+      stepOrRelease(d, true);
+    };
+    window.addEventListener('keydown', onKey);
     let settling = false;
     const settle = (y: number) => {
       if (settling) return;
@@ -187,10 +212,13 @@ const circles = [
         engage();
       });
     };
-    const engage = () => { lenis()?.stop(); obs.enable(); busy = false; lockUntil = performance.now() + 500; };
+    const engage = () => { lenis()?.stop(); obs.enable(); held = true; busy = false; lockUntil = performance.now() + 500; };
+    // Hand scrolling back to the page. Also run when the section is left some other way
+    // (tabbing to a link below, an anchor jump); before, page scrolling stayed stopped
+    // and the whole page froze.
+    const letGo = () => { obs.disable(); held = false; lenis()?.start(); };
     const release = (d: number) => {
-      obs.disable();
-      lenis()?.start();
+      letGo();
       const y = d > 0 ? st.end + 4 : st.start - 4;
       lenis() ? lenis().scrollTo(y, { duration: 0.9 }) : window.scrollTo({ top: y, behavior: 'smooth' });
     };
@@ -199,8 +227,8 @@ const circles = [
       pin: sec.querySelector('[data-st-pin]'), pinSpacing: true, anticipatePin: 1, invalidateOnRefresh: true,
       onEnter: () => settle(st.start + 1),
       onEnterBack: () => settle(st.end - 1),
-      onLeave: () => obs.disable(),
-      onLeaveBack: () => obs.disable(),
+      onLeave: letGo,
+      onLeaveBack: letGo,
     });
     }
   }

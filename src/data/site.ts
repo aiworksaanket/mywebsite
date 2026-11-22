@@ -2,7 +2,7 @@
 // Anything with `sample: true` is NOT real — replace it before launch.
 
 export const site = {
-  name: 'Teknas',
+  name: 'OneVisionMinds',
   // TODO: add real contact details. Empty values are hidden on the site.
   email: '',
   phone: '',
@@ -20,7 +20,7 @@ export const nav = [
 
 export const hero = {
   before: 'Welcome to',
-  brand: 'Teknas,',
+  brand: 'OneVisionMinds,',
   // Two lines on wide screens: line one ends after "businesses".
   after: 'we help businesses',
   line2: 'build, automate and market what’s next.',
@@ -28,7 +28,7 @@ export const hero = {
 
 export const about = {
   intro:
-    'At Teknas we build, automate and market for agencies and growing businesses, so they can take on more work without hiring for every skill it takes to deliver it.',
+    'At OneVisionMinds we build, automate and market for agencies and growing businesses, so they can take on more work without hiring for every skill it takes to deliver it.',
   points: [
     { title: 'Build', text: 'Websites, apps and digital platforms, designed and shipped under your brand or ours.' },
     { title: 'Automate', text: 'We turn the repetitive work your team does by hand into workflows that run on their own.' },
@@ -71,7 +71,7 @@ export const services: {
 ];
 
 export const audience = {
-  label: 'Teknas',
+  label: 'OneVisionMinds',
   title: 'A partner for your industry',
   text: 'We work behind agencies and directly with businesses, whatever they sell.',
   items: [
@@ -96,7 +96,7 @@ export const steps = [
   { title: 'Scale & Support', text: 'We measure what works, improve it and scale it, and stay on to keep everything running.' },
 ];
 
-// Growth figure supplied by Teknas.
+// Growth figure supplied by OneVisionMinds.
 export const stat = {
   title: 'Growth',
   label: 'Typical result for clients',
@@ -153,7 +153,7 @@ export const cases: {
 export const reviews = [
   { client: 'Client 1', who: '[Name] — [Role]', text: 'A review from one of our partner agencies will appear here soon.', sample: true },
   { client: 'Client 2', who: '[Name] — [Role]', text: 'A review from a business we built, automated or marketed for will appear here soon.', sample: true },
-  { client: 'Client 3', who: '[Name] — [Role]', text: 'A review about working with Teknas as part of the team will appear here soon.', sample: true },
+  { client: 'Client 3', who: '[Name] — [Role]', text: 'A review about working with OneVisionMinds as part of the team will appear here soon.', sample: true },
   { client: 'Client 4', who: '[Name] — [Role]', text: 'A review about a launch or campaign we ran will appear here soon.', sample: true },
   { client: 'Client 5', who: '[Name] — [Role]', text: 'A review about an automation that saved a team time will appear here soon.', sample: true },
 ];
@@ -182,4 +182,4 @@ export const faqs = [
 ];
 
 export const closing =
-  'Whether you need a website, an app, an automated workflow or a campaign that scales, Teknas is the partner that runs it end to end, under your brand or alongside your team.';
+  'Whether you need a website, an app, an automated workflow or a campaign that scales, OneVisionMinds is the partner that runs it end to end, under your brand or alongside your team.';
