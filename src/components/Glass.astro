@@ -13,6 +13,9 @@ const { variant = 'hero', class: cls } = Astro.props;
   .glass :global(canvas) { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.4s var(--ease); }
   .glass:global(.is-live) :global(canvas) { opacity: 1; }
   .glass:global(.is-live) .glass-fallback { opacity: 0; transition: opacity 1.4s var(--ease); }
+  /* Hero: particle bust on flat charcoal; no disc fallback. */
+  .glass[data-glass='hero'] { background: #0b0c10; }
+  .glass[data-glass='hero'] .glass-fallback { display: none; }
   .glass-fallback span {
     position: absolute; border-radius: 50%;
     background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.06) 60%);
@@ -43,8 +46,8 @@ const { variant = 'hero', class: cls } = Astro.props;
       const { mountGlass, canWebGL } = await import('../scripts/glass');
       if (!canWebGL()) return;
       if (variant === 'hero') {
-        const { mountChain } = await import('../scripts/chain');
-        mountChain(host, { reduce, progress });
+        const { mountFigure } = await import('../scripts/figure');
+        mountFigure(host, { reduce, progress });
       } else {
         mountGlass(host, { reduce, variant });
       }
