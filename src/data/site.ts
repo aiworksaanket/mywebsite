@@ -12,7 +12,8 @@ export const site = {
   formEndpoint: '',
 };
 
-export const nav = [
+// Filtered into `nav` at the bottom of this file, once `cases` is known.
+const allNav = [
   { label: 'Services', href: '/services' },
   { label: 'About us', href: '/about' },
   { label: 'Clients success', href: '/work' },
@@ -148,6 +149,10 @@ export const cases: {
     sample: true,
   },
 ];
+
+// Clients Success (home section, Work page link) stays hidden until at least one real (non-sample) case is added.
+export const hasRealCases = cases.some((c) => !c.sample);
+export const nav = allNav.filter((n) => n.href !== '/work' || hasRealCases);
 
 // No real reviews yet: these render as clearly marked samples.
 export const reviews = [

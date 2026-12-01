@@ -10,7 +10,7 @@ import Grow from '../components/home/Grow.astro';
 import Clients from '../components/home/Clients.astro';
 import Reviews from '../components/home/Reviews.astro';
 import Faq from '../components/Faq.astro';
-import { reviews } from '../data/site';
+import { reviews, hasRealCases } from '../data/site';
 // Reviews stay hidden until at least one real (non-sample) review is added in site.ts.
 const hasRealReviews = reviews.some((r) => !r.sample);
 ---
@@ -22,7 +22,7 @@ const hasRealReviews = reviews.some((r) => !r.sample);
   <Steps />
   <Stat />
   <Grow />
-  <Clients />
+  {hasRealCases && <Clients />}
   {hasRealReviews && <Reviews />}
   <Faq />
 </Base>

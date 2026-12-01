@@ -225,8 +225,9 @@ const circles = [
     st = ScrollTrigger.create({
       trigger: sec, start: 'top top', end: () => `+=${Math.max(window.innerHeight * 2, 1600)}`,
       pin: sec.querySelector('[data-st-pin]'), pinSpacing: true, anticipatePin: 1, invalidateOnRefresh: true,
-      onEnter: () => settle(st.start + 1),
-      onEnterBack: () => settle(st.end - 1),
+      // Use `self`: on a reload below this section these fire inside create(), before `st` is assigned.
+      onEnter: (self) => settle(self.start + 1),
+      onEnterBack: (self) => settle(self.end - 1),
       onLeave: letGo,
       onLeaveBack: letGo,
     });
