@@ -32,10 +32,16 @@ const { overlap = true, cta = true } = Astro.props;
 
 <style>
   .about { position: relative; z-index: 2; padding-block: var(--s6); overflow: hidden; }
-  .about.is-overlap { margin-top: -100svh; }
+  /* Slides up over the hero band, starting a little before the band is fully in view, so the
+     black under the particle waves stays short. */
+  .about.is-overlap { margin-top: -130svh; }
   .about-intro { max-width: 28ch; margin-left: auto; margin-right: 6%; color: var(--white); line-height: 1.22; }
   .about-points { position: relative; margin-top: var(--s6); display: grid; gap: clamp(3rem, 2rem + 6vw, 8rem); }
-  .about-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  /* The figures and connectors are drawn in points on a canvas (src/scripts/aboutFigures.ts).
+     The SVG lines and orbit pieces below stay in the page, invisible, because the scroll
+     animations still run on them and the canvas reads their progress. */
+  .about-points :global(.about-canvas) { position: absolute; left: 0; top: 0; max-width: none; max-height: none; pointer-events: none; }
+  .about-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; visibility: hidden; }
   .about-lines path { fill: none; stroke: rgb(255 255 255 / 0.7); stroke-width: 2; }
   .about-row { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: var(--s4); }
   .about-row .about-fig { order: 2; justify-self: center; }
@@ -46,7 +52,7 @@ const { overlap = true, cta = true } = Astro.props;
   .about-copy .p { font-size: var(--t-s); line-height: 1.45; max-width: 32ch; }
   .about-copy h2 { color: var(--white); }
 
-  .orbit { position: relative; display: block; width: clamp(150px, 15vw, 250px); aspect-ratio: 1; }
+  .orbit { position: relative; display: block; width: clamp(170px, 17vw, 280px); aspect-ratio: 1; visibility: hidden; }
   .orbit-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.7); }
   .orbit-core { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--white); box-shadow: 0 0 0 9px rgb(255 255 255 / 0.08); }
   .orbit-spin { position: absolute; inset: 0; transform: rotate(20deg); }
@@ -62,11 +68,13 @@ const { overlap = true, cta = true } = Astro.props;
     .about-lines { display: none; }
     .about-fig { display: none; }
     .about-points { gap: var(--s5); margin-top: var(--s5); }
+    .about.is-overlap { margin-top: -145svh; }
   }
 </style>
 
 <script>
   import { gsap, ScrollTrigger, reduceMotion, scrollLight } from '../../scripts/motion';
+  import { mountAboutFigures } from '../../scripts/aboutFigures';
   scrollLight('[data-light]');
 
   const box = document.querySelector<HTMLElement>('[data-points]');
@@ -104,5 +112,7 @@ const { overlap = true, cta = true } = Astro.props;
       });
       gsap.from(box.querySelectorAll('.about-copy'), { y: 40, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: 0.1, clearProps: 'transform,opacity', scrollTrigger: { trigger: box, start: 'top 85%', once: true } });
     }
+    // Draw the figures and connectors in points; they follow the scroll animations above.
+    mountAboutFigures(box, orbits, [...box.querySelectorAll<HTMLElement>('[data-spin]')], paths, reduceMotion());
   }
 </script>

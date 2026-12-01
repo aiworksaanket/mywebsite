@@ -1,30 +1,18 @@
 ---
+/**
+ * Live particle-wave backdrop (src/scripts/waves.ts), in one of three arrangements:
+ * hero (drifting ribbons), grow (a knot rising to the right) and footer (two ribbons meeting:
+ * "Let's Talk"). Without WebGL it stays a flat charcoal panel.
+ */
 interface Props { variant?: 'hero' | 'footer' | 'grow'; class?: string }
 const { variant = 'hero', class: cls } = Astro.props;
 ---
-<div class:list={['glass', cls]} data-glass={variant} aria-hidden="true">
-  <div class="glass-fallback">
-    <span></span><span></span><span></span>
-  </div>
-</div>
+<div class:list={['glass', cls]} data-glass={variant} aria-hidden="true"></div>
 
 <style>
-  .glass { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(180deg, #0b0c10, #1c1f26 50%, #33373f); }
+  .glass { position: absolute; inset: 0; overflow: hidden; background: #0b0c10; }
   .glass :global(canvas) { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.4s var(--ease); }
   .glass:global(.is-live) :global(canvas) { opacity: 1; }
-  .glass:global(.is-live) .glass-fallback { opacity: 0; transition: opacity 1.4s var(--ease); }
-  /* Hero: particle bust on flat charcoal; no disc fallback. */
-  .glass[data-glass='hero'] { background: #0b0c10; }
-  .glass[data-glass='hero'] .glass-fallback { display: none; }
-  .glass-fallback span {
-    position: absolute; border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.06) 60%);
-    border: 1.5px solid rgb(255 255 255 / 0.4);
-    transform: rotate(-20deg) scaleY(0.55);
-  }
-  .glass-fallback span:nth-child(1) { width: 46vw; aspect-ratio: 1; left: -6vw; top: 4%; }
-  .glass-fallback span:nth-child(2) { width: 52vw; aspect-ratio: 1; left: 30vw; top: -8%; }
-  .glass-fallback span:nth-child(3) { width: 40vw; aspect-ratio: 1; right: -8vw; bottom: -10%; background: rgb(255 74 28 / 0.8); }
 </style>
 
 <script>
@@ -43,14 +31,9 @@ const { variant = 'hero', class: cls } = Astro.props;
     let started = false;
     const start = async () => {
       if (started) return; started = true;
-      const { mountGlass, canWebGL } = await import('../scripts/glass');
+      const { mountWaves, canWebGL } = await import('../scripts/waves');
       if (!canWebGL()) return;
-      if (variant === 'hero') {
-        const { mountFigure } = await import('../scripts/figure');
-        mountFigure(host, { reduce, progress });
-      } else {
-        mountGlass(host, { reduce, variant });
-      }
+      mountWaves(host, { reduce, progress, variant: variant === 'footer' ? 'talk' : variant });
     };
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { start(); io.disconnect(); } }, { rootMargin: '200px' });
     io.observe(host);

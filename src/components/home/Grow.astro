@@ -32,7 +32,8 @@ import { grow } from '../../data/site';
     pointer-events: none;
   }
   .grow-words--blue { z-index: 0; color: var(--blue); }
-  .grow-words--white { color: var(--white); }
+  /* A soft dark halo keeps the white words crisp where the particle waves pass behind them. */
+  .grow-words--white { color: var(--white); text-shadow: 0 0 18px rgb(11 12 16 / 0.85), 0 0 4px rgb(11 12 16 / 0.6); }
   @media (max-width: 600px) {
     .grow-words { flex-direction: column; justify-content: center; gap: 0.15em; text-align: center; }
   }

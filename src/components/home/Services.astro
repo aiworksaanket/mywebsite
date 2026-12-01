@@ -1,16 +1,6 @@
 ---
 import { services } from '../../data/site';
-const N = 9;
-const arts: Record<string, { cx: number; cy: number; r: number; rx?: number }[]> = {
-  // Stacked rings sliding into a cone: layers of a site.
-  websites: Array.from({ length: N }, (_, i) => ({ cx: 200, cy: 120 + i * 18, r: 120 - i * 10 })),
-  // Rings tightening to a target: a focused product.
-  apps: Array.from({ length: N }, (_, i) => ({ cx: 200, cy: 200, r: 30 + i * 18 })),
-  // Two orbits crossing: a loop that runs itself.
-  automation: Array.from({ length: N }, (_, i) => ({ cx: 200 + (i % 2 ? 46 : -46), cy: 200, r: 40 + Math.floor(i / 2) * 22, rx: 1 })),
-  // Ripples from one point: reach.
-  marketing: Array.from({ length: N }, (_, i) => ({ cx: 120 + i * 4, cy: 260 - i * 6, r: 20 + i * 24 })),
-};
+import ServiceArt from './ServiceArt.astro';
 ---
 <section class="svc bg-white" aria-labelledby="svc-title" data-svc>
   <div class="svc-head" data-svc-head>
@@ -21,22 +11,14 @@ const arts: Record<string, { cx: number; cy: number; r: number; rx?: number }[]>
     <div class="svc-vis" aria-hidden="true">
       <div class="svc-pin">
         {services.map((s) => (
-          <svg viewBox="0 0 400 400" class="svc-art" data-art={s.id}>
-            {arts[s.id].map((c, i) => (
-              <ellipse cx={c.cx} cy={c.cy} rx={c.r} ry={c.rx ? c.r * 0.62 : c.r} style={`--i:${i}`} />
-            ))}
-          </svg>
+          <svg viewBox="0 0 400 400" class="svc-art" data-art={s.id}><ServiceArt id={s.id} /></svg>
         ))}
       </div>
     </div>
     <ol class="svc-list">
       {services.map((s) => (
         <li class="svc-item" data-svc-item={s.id}>
-          <svg viewBox="0 0 400 400" class="svc-art-m" aria-hidden="true">
-            {arts[s.id].map((c, i) => (
-              <ellipse cx={c.cx} cy={c.cy} rx={c.r} ry={c.rx ? c.r * 0.62 : c.r} style={`opacity:${1 - i * 0.07}`} />
-            ))}
-          </svg>
+          <svg viewBox="0 0 400 400" class="svc-art-m" aria-hidden="true"><ServiceArt id={s.id} /></svg>
           <h3 class="t-l blue">{s.title}</h3>
           <p class="p">{s.text}</p>
           <a href={`/services#${s.id}`} class="pill pill--ghost svc-more">Learn more</a>
@@ -55,15 +37,57 @@ const arts: Record<string, { cx: number; cy: number; r: number; rx?: number }[]>
   }
   .svc-body { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5); }
   .svc-vis { position: relative; }
-  .svc-pin { position: sticky; top: calc(50svh - 200px); width: min(100%, 400px); aspect-ratio: 1; margin-inline: auto; }
+  .svc-pin { position: sticky; top: calc(50svh - 230px); width: min(100%, 460px); aspect-ratio: 1; margin-inline: auto; }
   .svc-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  .svc-art ellipse {
-    fill: none; stroke: var(--blue-2); stroke-width: 1; vector-effect: non-scaling-stroke;
+
+  /* Artwork (ServiceArt.astro): thin charcoal lines, white surfaces, grey detail, orange accents. */
+  .svc-art :global(*), .svc-art-m :global(*) { vector-effect: non-scaling-stroke; }
+  .svc-art :global(:is(line, path, polyline, polygon, rect, circle)), .svc-art-m :global(:is(line, path, polyline, polygon, rect, circle)) {
+    fill: none; stroke: var(--blue-2); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .svc-art :global(.f), .svc-art-m :global(.f) { fill: var(--white); }
+  .svc-art :global(.g), .svc-art-m :global(.g) { fill: #d5d7dc; stroke: none; }
+  .svc-art :global(.gf), .svc-art-m :global(.gf) { fill: #eceeef; }
+  .svc-art :global(.k), .svc-art-m :global(.k) { fill: var(--blue); stroke: none; }
+  .svc-art :global(.o), .svc-art-m :global(.o) { fill: var(--signal); stroke: none; }
+  .svc-art :global(.os), .svc-art-m :global(.os) { stroke: var(--signal); }
+  .svc-art :global(.d), .svc-art-m :global(.d) { stroke-dasharray: 2 5; stroke: #9a9ea8; }
+  .svc-art :global(.ln), .svc-art-m :global(.ln) { stroke: #c9ccd3; stroke-width: 5; }
+  .svc-art :global(.ln.thin), .svc-art-m :global(.ln.thin) { stroke-width: 3.5; }
+  .svc-art :global(.chart), .svc-art-m :global(.chart) { stroke: var(--blue); stroke-width: 1.8; }
+  .svc-art :global(.click), .svc-art-m :global(.click) { stroke: var(--signal); opacity: 0; }
+
+  /* Each layer is scrubbed in by scroll (see the script). */
+  .svc-art :global([data-layer]) {
     opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(0.6);
     will-change: opacity, transform;
   }
-  /* Reduced motion only: the artwork simply swaps. Otherwise scroll drives every ring. */
-  .svc-art.is-on ellipse { opacity: calc(1 - var(--i) * 0.07); transform: scale(1); }
+  /* Reduced motion only: the artwork simply swaps. Otherwise scroll drives every layer. */
+  .svc-art.is-on :global([data-layer]) { opacity: var(--o); transform: scale(1); }
+  .svc-art-m :global([data-layer]) { opacity: var(--o); }
+
+  /* Ambient motion once drawn: a cursor clicking, a card bobbing, a toggle switching, a gear
+     turning, ripples spreading, a point pulsing. (Packets along the automation paths are SVG
+     animations, paused by the script for reduced motion.) */
+  @media (prefers-reduced-motion: no-preference) {
+    .svc-art :global(:is(.cursor, .bob, .knob, .spin, .pulse, .click, .ripple)), .svc-art-m :global(:is(.cursor, .bob, .knob, .spin, .pulse, .click, .ripple)) {
+      transform-box: fill-box; transform-origin: center;
+    }
+    .svc-art :global(.cursor), .svc-art-m :global(.cursor) { animation: svc-cursor 3.2s var(--ease) infinite; }
+    .svc-art :global(.click), .svc-art-m :global(.click) { animation: svc-click 3.2s ease-out infinite; }
+    .svc-art :global(.bob), .svc-art-m :global(.bob) { animation: svc-bob 4s ease-in-out infinite; }
+    .svc-art :global(.knob), .svc-art-m :global(.knob) { animation: svc-knob 3.6s var(--ease) infinite; }
+    .svc-art :global(.spin), .svc-art-m :global(.spin) { animation: svc-spin 14s linear infinite; }
+    .svc-art :global(.pulse), .svc-art-m :global(.pulse) { animation: svc-pulse 1.8s ease-in-out infinite; }
+    .svc-art :global(.ripple), .svc-art-m :global(.ripple) { stroke: var(--signal); animation: svc-ripple 3s ease-out infinite; }
+  }
+  @keyframes svc-cursor { 0%, 100% { transform: translate(18px, 16px); } 40%, 70% { transform: translate(0, 0); } 52% { transform: translate(0, 0) scale(0.9); } }
+  @keyframes svc-click { 0%, 48% { opacity: 0; transform: scale(0.4); } 52% { opacity: 1; } 80%, 100% { opacity: 0; transform: scale(2.2); } }
+  @keyframes svc-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @keyframes svc-knob { 0%, 40% { transform: translateX(0); } 50%, 90% { transform: translateX(16px); } 100% { transform: translateX(0); } }
+  @keyframes svc-spin { to { transform: rotate(360deg); } }
+  @keyframes svc-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+  @keyframes svc-ripple { 0% { opacity: 0.9; transform: scale(0.5); } 100% { opacity: 0; transform: scale(2.6); } }
   .svc-list { display: grid; }
   .svc-art-m { display: none; }
   .svc-item { min-height: 100svh; display: grid; align-content: center; gap: var(--s3); padding-block: var(--s4); }
@@ -78,8 +102,7 @@ const arts: Record<string, { cx: number; cy: number; r: number; rx?: number }[]>
     .svc-body { padding-block: var(--s6); }
     .svc-item { min-height: 0; padding-block: var(--s4); border-bottom: 1px solid var(--line); }
     .svc-item > * { will-change: auto; }
-    .svc-art-m { display: block; width: 62%; max-width: 260px; justify-self: center; overflow: visible; margin-bottom: var(--s2); }
-    .svc-art-m ellipse { fill: none; stroke: var(--blue-2); stroke-width: 1; vector-effect: non-scaling-stroke; }
+    .svc-art-m { display: block; width: 72%; max-width: 300px; justify-self: center; overflow: visible; margin-bottom: var(--s2); }
   }
   @media (prefers-reduced-motion: reduce) {
     .svc-head { height: auto; padding-block: var(--s6) var(--s5); }
@@ -94,6 +117,8 @@ const arts: Record<string, { cx: number; cy: number; r: number; rx?: number }[]>
     const arts = sec.querySelectorAll<SVGSVGElement>('[data-art]');
     const items = [...sec.querySelectorAll<HTMLElement>('[data-svc-item]')];
     if (reduceMotion()) {
+      // The automation packets are SVG animations; hold them still.
+      sec.querySelectorAll<SVGSVGElement>('svg').forEach((s) => s.pauseAnimations?.());
       // No scroll-linked motion: each service's artwork appears while it is centred.
       const show = (id: string | null) => arts.forEach((a) => a.classList.toggle('is-on', a.dataset.art === id));
       items.forEach((item) => ScrollTrigger.create({
@@ -135,13 +160,13 @@ const arts: Record<string, { cx: number; cy: number; r: number; rx?: number }[]>
           // with the last service instead of hanging on into the next section.
           const art = sec.querySelector<SVGSVGElement>(`[data-art="${item.dataset.svcItem}"]`);
           // Progress runs 0→1 while the service crosses the screen (0.5 = centred).
-          // Rings draw in over 0.24–0.42, then REST, fully drawn and still, through the
+          // Layers draw in over 0.24–0.42, then REST, fully drawn and still, through the
           // middle, then clear over 0.58–0.76. A neighbour's rings are therefore gone
           // before the next set starts, and the artwork is never mid-move while its
           // service is being read. Eased per segment so rings settle rather than slide.
           const ease = ['linear', 'easeOut', 'linear', 'easeIn', 'linear'] as const;
-          art?.querySelectorAll<SVGEllipseElement>('ellipse').forEach((ring, k, all) => {
-            const o = 1 - k * 0.07;
+          art?.querySelectorAll<SVGGElement>('[data-layer]').forEach((ring, k, all) => {
+            const o = Number(ring.dataset.o ?? 1);
             const inAt = 0.24 + k * 0.007;                      // outer ring first in...
             const outAt = 0.58 + (all.length - 1 - k) * 0.007;  // ...inner ring first out
             drive(animate(ring, {

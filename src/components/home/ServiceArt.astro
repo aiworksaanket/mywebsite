@@ -1,0 +1,260 @@
+---
+/**
+ * Artwork for one service: nine layers (`data-layer`), drawn on a 400 × 400 canvas in the site's
+ * line language: thin charcoal strokes, white surfaces, grey detail and signal-orange accents.
+ * Services.astro scrubs the layers in and out with scroll (first layer first); a little ambient
+ * motion (a cursor click, packets travelling, a chart point pulsing) plays once it is drawn.
+ *
+ *  - websites: a website built in layers, an isometric stack of data, platform and page.
+ *  - apps: a phone app in front of a web app, with components floating off it.
+ *  - automation: a workflow, trigger to gear to outputs, looping back on itself.
+ *  - marketing: creative cards reaching an audience, and the growth it brings.
+ */
+import type { ServiceId } from '../../data/site';
+interface Props { id: ServiceId }
+const { id } = Astro.props;
+
+// Isometric plane helpers (websites): u, v in -1..1 across a plane centred at (200, y0).
+const A = 85, B = 43;
+const iso = (u: number, v: number, y0: number) => [200 + (u - v) * A, y0 + (u + v) * B] as const;
+const pt = (u: number, v: number, y0: number) => iso(u, v, y0).join(',');
+const quad = (u0: number, u1: number, v0: number, v1: number, y0: number) =>
+  [pt(u0, v0, y0), pt(u1, v0, y0), pt(u1, v1, y0), pt(u0, v1, y0)].join(' ');
+const seg = (u0: number, v0: number, u1: number, v1: number, y0: number) => {
+  const [x1, y1] = iso(u0, v0, y0), [x2, y2] = iso(u1, v1, y0);
+  return { x1, y1, x2, y2 };
+};
+const TOP = 115, MID = 205, BOT = 295;
+const grid = [-0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75];
+
+// Gear (automation): ten teeth.
+const gear = (() => {
+  const cx = 234, cy = 200, ro = 36, ri = 28, n = 10, pts: string[] = [];
+  for (let k = 0; k < n * 4; k++) {
+    const a = (k / (n * 4)) * Math.PI * 2, r = k % 4 < 2 ? ro : ri;
+    pts.push(`${(cx + Math.cos(a) * r).toFixed(1)},${(cy + Math.sin(a) * r).toFixed(1)}`);
+  }
+  return pts.join(' ');
+})();
+const canvasDots: [number, number][] = [];
+for (let x = 40; x <= 360; x += 20) for (let y = 60; y <= 340; y += 20) canvasDots.push([x, y]);
+---
+{id === 'websites' && (
+  <>
+    <g data-layer data-o="1" style="--o:1">
+      <polygon class="f" points={quad(-1, 1, -1, 1, BOT)} />
+      {grid.map((u) => grid.map((v) => { const [x, y] = iso(u, v, BOT); return <circle class="g" cx={x} cy={y} r="1.8" />; }))}
+    </g>
+    <g data-layer data-o="0.7" style="--o:0.7">
+      <line class="d" x1="30" y1={TOP} x2="30" y2={BOT} />
+      <line class="d" x1="370" y1={TOP} x2="370" y2={BOT} />
+      <line class="d" x1="200" y1={TOP + 86} x2="200" y2={BOT + 86} />
+    </g>
+    <g data-layer data-o="1" style="--o:1"><polygon class="f" points={quad(-1, 1, -1, 1, MID)} /></g>
+    <g data-layer data-o="1" style="--o:1">
+      {[[-0.75, -0.15, -0.75, -0.15], [0.15, 0.75, -0.75, -0.15], [-0.75, -0.15, 0.15, 0.75], [0.15, 0.75, 0.15, 0.75]].map(([a, b, c, d]) => <polygon points={quad(a, b, c, d, MID)} />)}
+      <line {...seg(-0.45, -0.45, 0.45, -0.45, MID)} />
+      <line {...seg(-0.45, -0.45, -0.45, 0.45, MID)} />
+      <line {...seg(0.45, -0.45, 0.45, 0.45, MID)} />
+      {[[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]].map(([u, v]) => { const [x, y] = iso(u, v, MID); return <circle class="f" cx={x} cy={y} r="3.5" />; })}
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      <polygon class="f" points={quad(-1, 1, -1, 1, TOP)} />
+      <polygon points={quad(-1, -0.8, -1, 1, TOP)} />
+      {[-0.85, -0.7, -0.55].map((v) => { const [x, y] = iso(-0.9, v, TOP); return <circle class="g" cx={x} cy={y} r="2.5" />; })}
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      <line class="ln" {...seg(-0.62, -0.85, -0.62, 0.15, TOP)} />
+      <line class="ln" {...seg(-0.48, -0.85, -0.48, -0.2, TOP)} />
+      <line class="ln thin" {...seg(-0.6, 0.35, -0.6, 0.85, TOP)} />
+      <line class="ln thin" {...seg(-0.48, 0.35, -0.48, 0.7, TOP)} />
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      <polygon points={quad(-0.05, 0.55, -0.85, -0.2, TOP)} />
+      <line {...seg(-0.05, -0.85, 0.55, -0.2, TOP)} />
+      <line {...seg(-0.05, -0.2, 0.55, -0.85, TOP)} />
+      <polygon points={quad(-0.05, 0.55, 0.0, 0.85, TOP)} />
+      <line class="ln thin" {...seg(0.12, 0.12, 0.12, 0.7, TOP)} />
+      <line class="ln thin" {...seg(0.25, 0.12, 0.25, 0.55, TOP)} />
+      {[[-0.85, -0.35], [-0.25, 0.25], [0.35, 0.85]].map(([v0, v1]) => <polygon points={quad(0.66, 0.88, v0, v1, TOP)} />)}
+    </g>
+    <g data-layer data-o="1" style="--o:1"><polygon class="o" points={quad(-0.32, -0.2, -0.85, -0.5, TOP)} /></g>
+    <g data-layer data-o="1" style="--o:1">
+      <g class="cursor">
+        <circle class="click" cx="236" cy="82" r="9" />
+        <path class="o" d="M236,82 l0,22 l6,-6 l5,10 l4,-2 l-5,-10 l8,0 z" />
+      </g>
+    </g>
+  </>
+)}
+
+{id === 'apps' && (
+  <>
+    <g data-layer data-o="1" style="--o:1">
+      <rect class="f" x="36" y="96" width="230" height="176" rx="10" />
+      <line x1="36" y1="118" x2="266" y2="118" />
+      <line x1="86" y1="118" x2="86" y2="272" />
+      {[50, 60, 70].map((x) => <circle class="g" cx={x} cy="107" r="2.5" />)}
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      <line class="ln thin" x1="46" y1="134" x2="76" y2="134" />
+      <line class="ln thin" x1="46" y1="146" x2="70" y2="146" />
+      <line class="ln thin" x1="46" y1="158" x2="74" y2="158" />
+      {[[104, 40], [124, 62], [144, 48], [164, 80], [184, 66]].map(([x, h]) => <rect class="gf" x={x} y={250 - h} width="12" height={h} rx="2" />)}
+      <line x1="98" y1="250" x2="204" y2="250" />
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      <rect class="f" x="214" y="44" width="136" height="296" rx="26" />
+      <rect class="g" x="262" y="56" width="40" height="9" rx="4.5" />
+      <line x1="262" y1="326" x2="302" y2="326" />
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      <circle cx="238" cy="92" r="11" />
+      <line class="ln thin" x1="256" y1="88" x2="300" y2="88" />
+      <line class="ln thin" x1="256" y1="99" x2="284" y2="99" />
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      {[120, 186].map((y) => (
+        <>
+          <rect class="f" x="228" y={y} width="108" height="56" rx="10" />
+          <rect class="g" x="236" y={y + 8} width="34" height="40" rx="6" />
+          <line class="ln thin" x1="280" y1={y + 16} x2="326" y2={y + 16} />
+          <line class="ln thin" x1="280" y1={y + 28} x2="314" y2={y + 28} />
+        </>
+      ))}
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      <line x1="214" y1="296" x2="350" y2="296" />
+      {[244, 270, 296, 322].map((x, k) => <circle class={k === 0 ? 'k' : 'g'} cx={x} cy="312" r="3" />)}
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      <g class="bob">
+        <rect class="f" x="96" y="290" width="150" height="52" rx="14" />
+        <circle cx="120" cy="316" r="10" />
+        <line class="ln thin" x1="138" y1="310" x2="226" y2="310" />
+        <line class="ln thin" x1="138" y1="322" x2="200" y2="322" />
+        <circle class="o pulse" cx="242" cy="294" r="6" />
+      </g>
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      <path class="d" d="M150,96 C150,36 232,22 282,42" />
+      <path d="M274,36 L282,42 L273,47" />
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      <rect class="f" x="228" y="256" width="108" height="26" rx="13" style="fill: var(--signal); stroke: none" />
+      <rect class="os f" x="358" y="150" width="36" height="20" rx="10" />
+      <circle class="o knob" cx="368" cy="160" r="6" />
+    </g>
+  </>
+)}
+
+{id === 'automation' && (
+  <>
+    <g data-layer data-o="0.8" style="--o:0.8">{canvasDots.map(([x, y]) => <circle class="g" cx={x} cy={y} r="1.1" />)}</g>
+    <g data-layer data-o="1" style="--o:1">
+      <rect class="f" x="40" y="172" width="92" height="56" rx="14" />
+      <path d="M66,186 l-8,16 h8 l-4,12 l12,-18 h-8 l4,-10 z" />
+      <line class="ln thin" x1="86" y1="194" x2="120" y2="194" />
+      <line class="ln thin" x1="86" y1="206" x2="110" y2="206" />
+    </g>
+    <g data-layer data-o="1" style="--o:1"><path d="M132,200 H198" /></g>
+    <g data-layer data-o="1" style="--o:1">
+      <g class="spin"><polygon class="f" points={gear} /><circle cx="234" cy="200" r="11" /></g>
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      <path d="M270,200 C300,200 296,128 318,128" />
+      <path d="M270,200 C300,200 296,272 318,272" />
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      {[104, 248].map((y) => (
+        <>
+          <rect class="f" x="318" y={y} width="58" height="48" rx="12" />
+          <line class="ln thin" x1="330" y1={y + 18} x2="362" y2={y + 18} />
+          <line class="ln thin" x1="330" y1={y + 30} x2="352" y2={y + 30} />
+        </>
+      ))}
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      <path class="d" d="M347,296 C347,372 86,372 86,230" />
+      <path d="M80,240 L86,230 L92,240" />
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      {[104, 248].map((y) => (
+        <>
+          <circle class="f" cx="374" cy={y + 4} r="8" />
+          <path d={`M370,${y + 4} l3,3 l6,-6`} />
+        </>
+      ))}
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      <circle class="o" cx="132" cy="200" r="4" />
+      <circle class="o" r="4"><animateMotion dur="2.6s" repeatCount="indefinite" begin="0s" path="M132,200 L270,200 C300,200 296,128 318,128" /></circle>
+      <circle class="o" r="4"><animateMotion dur="2.6s" repeatCount="indefinite" begin="-1.3s" path="M132,200 L270,200 C300,200 296,272 318,272" /></circle>
+      <circle class="o" r="3.5"><animateMotion dur="3.2s" repeatCount="indefinite" begin="-0.6s" path="M347,296 C347,372 86,372 86,230" /></circle>
+    </g>
+  </>
+)}
+
+{id === 'marketing' && (
+  <>
+    <g data-layer data-o="0.8" style="--o:0.8">
+      {[30, 52, 74].map((r) => <circle class="d" cx="318" cy="92" r={r} />)}
+      <circle class="ripple" cx="318" cy="92" r="30" />
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      <g transform="rotate(-12 110 190)">
+        <rect class="f" x="50" y="100" width="120" height="160" rx="12" />
+        <line class="ln thin" x1="64" y1="230" x2="140" y2="230" />
+      </g>
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      <g transform="rotate(-3 132 200)">
+        <rect class="f" x="70" y="106" width="124" height="166" rx="12" />
+        <rect x="82" y="118" width="100" height="74" rx="8" />
+        <circle cx="160" cy="138" r="8" />
+        <polyline points="82,192 110,158 132,178 148,164 182,192" />
+        <line class="ln thin" x1="84" y1="212" x2="170" y2="212" />
+        <line class="ln thin" x1="84" y1="226" x2="146" y2="226" />
+      </g>
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      <g transform="rotate(7 156 220)">
+        <rect class="f" x="94" y="124" width="128" height="180" rx="12" />
+        <circle cx="112" cy="144" r="8" />
+        <line class="ln thin" x1="126" y1="140" x2="172" y2="140" />
+        <line class="ln thin" x1="126" y1="150" x2="158" y2="150" />
+        <rect class="g" x="104" y="162" width="108" height="80" rx="8" />
+        <line class="ln thin" x1="132" y1="262" x2="204" y2="262" />
+        <line class="ln thin" x1="104" y1="282" x2="180" y2="282" />
+      </g>
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      <line x1="236" y1="352" x2="380" y2="352" />
+      <line x1="236" y1="352" x2="236" y2="232" />
+      {[266, 296, 326, 356].map((x) => <line x1={x} y1="352" x2={x} y2="357" />)}
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      <polyline class="chart" points="246,338 270,326 292,332 316,302 340,288 366,250" />
+      {[[246, 338], [270, 326], [292, 332], [316, 302], [340, 288]].map(([x, y]) => <circle class="f" cx={x} cy={y} r="3" />)}
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      {[[290, 98], [346, 98]].map(([x, y]) => (
+        <>
+          <circle class="f" cx={x} cy={y - 8} r="6" />
+          <path d={`M${x - 10},${y + 10} a10,10 0 0 1 20,0`} />
+        </>
+      ))}
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      <path class="d" d="M226,176 C262,170 270,140 296,120" />
+      <path d="M286,120 L296,120 L294,130" />
+    </g>
+    <g data-layer data-o="1" style="--o:1">
+      <circle class="o" cx="318" cy="84" r="6" />
+      <path class="o" d="M318,96 a10,10 0 0 1 10,10 h-20 a10,10 0 0 1 10,-10 z" />
+      <g transform="rotate(7 156 220)"><path class="o pulse" d="M114,258 c-4,-6 -12,-2 -8,4 l8,8 l8,-8 c4,-6 -4,-10 -8,-4 z" /></g>
+      <circle class="click" cx="366" cy="250" r="10" />
+      <circle class="o" cx="366" cy="250" r="5.5" />
+    </g>
+  </>
+)}
