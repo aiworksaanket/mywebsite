@@ -18,3 +18,5 @@ dist/
 .impeccable/hook.cache.json
 .impeccable/config.local.json
 .impeccable/direction-round.json
+.vercel
+.env*
