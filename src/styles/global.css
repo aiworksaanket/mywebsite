@@ -16,20 +16,20 @@
 }
 
 :root {
-  --blue: #003c97;
-  --blue-2: #0a4fbf;
-  --blue-3: #2f7fe0;
-  --blue-soft: #4f7cc4;      /* light text on blue fields */
-  --sky: #e9f0fb;
+  --blue: #111318;          /* palette 6: charcoal (token names kept from the blue palette) */
+  --blue-2: #2b2f38;
+  --blue-3: #6b7080;
+  --blue-soft: #8a8f9c;      /* light text on blue fields */
+  --sky: #f1f1ee;
   --white: #ffffff;
-  --paper: #f6f7f9;
-  --grey: #898995;           /* headline grey */
-  --text: #5e6573;           /* body grey (4.5:1+ on white) */
-  --ink: #12182a;
-  --line: #e3e6eb;
-  --signal: #f0582a;         /* orange-red accent dot */
+  --paper: #f6f6f3;
+  --grey: #8a8a86;           /* headline grey */
+  --text: #5f6168;           /* body grey (4.5:1+ on white) */
+  --ink: #0b0c0f;
+  --line: #e4e4df;
+  --signal: #ff4a1c;         /* signal red accent */
   --on-blue: #ffffff;
-  --on-blue-2: #c3d3ef;
+  --on-blue-2: #c9cbd1;
 
   --font: 'Inter Tight', ui-sans-serif, system-ui, sans-serif;
   --t-hero: clamp(2.25rem, 1.3rem + 3.2vw, 4rem);

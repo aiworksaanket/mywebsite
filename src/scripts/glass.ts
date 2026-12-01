@@ -25,9 +25,9 @@ export function mountGlass(host: HTMLElement, { reduce, variant = 'hero' }: Opts
   bg.width = 4; bg.height = 512;
   const g = bg.getContext('2d')!;
   const grad = g.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, '#08348f');
-  grad.addColorStop(0.5, '#1258cc');
-  grad.addColorStop(1, '#2a9cf0');
+  grad.addColorStop(0, '#0b0c10');
+  grad.addColorStop(0.5, '#1c1f26');
+  grad.addColorStop(1, '#3a3e48');
   g.fillStyle = grad; g.fillRect(0, 0, 4, 512);
   const bgTex = new THREE.CanvasTexture(bg);
   bgTex.colorSpace = THREE.SRGBColorSpace;
@@ -44,10 +44,10 @@ export function mountGlass(host: HTMLElement, { reduce, variant = 'hero' }: Opts
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
   camera.position.set(0, 0, 16);
 
-  const key = new THREE.DirectionalLight('#e8f6ff', 1.5);
+  const key = new THREE.DirectionalLight('#f4f5f7', 1.5);
   key.position.set(-5, 7, 8);
   scene.add(key);
-  const rim = new THREE.DirectionalLight('#9fdcff', 3.2);
+  const rim = new THREE.DirectionalLight('#ffb39e', 3.2);
   rim.position.set(6, -3, -4);
   scene.add(rim);
   const top = new THREE.DirectionalLight('#ffffff', 1.4);
@@ -55,24 +55,24 @@ export function mountGlass(host: HTMLElement, { reduce, variant = 'hero' }: Opts
   scene.add(top);
 
   const frost = new THREE.MeshPhysicalMaterial({
-    color: '#58b4ff', roughness: 0.3, transmission: 1, thickness: 1.4, ior: 1.45,
-    clearcoat: 0.55, clearcoatRoughness: 0.12, attenuationColor: '#1468ff', attenuationDistance: 2.2,
+    color: '#c9ccd3', roughness: 0.3, transmission: 1, thickness: 1.4, ior: 1.45,
+    clearcoat: 0.55, clearcoatRoughness: 0.12, attenuationColor: '#3a3e48', attenuationDistance: 2.2,
     specularIntensity: 0.45, specularColor: new THREE.Color('#ffffff'),
   });
   frost.envMapIntensity = 0.45;
   const clear = frost.clone();
   clear.roughness = 0.08;
-  clear.color = new THREE.Color('#7cc8ff');
+  clear.color = new THREE.Color('#e6e8ec');
   clear.attenuationDistance = 7;
   const cobalt = new THREE.MeshPhysicalMaterial({
-    color: '#0a3ec4', roughness: 0.3, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.2, sheen: 0,
+    color: '#ff4a1c', roughness: 0.3, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.2, sheen: 0,
   });
-  const pale = new THREE.MeshPhysicalMaterial({ color: '#4fb2ff', roughness: 0.25, transmission: 0.6, thickness: 0.6, clearcoat: 1 });
+  const pale = new THREE.MeshPhysicalMaterial({ color: '#9a9fab', roughness: 0.25, transmission: 0.6, thickness: 0.6, clearcoat: 1 });
 
   const geo = new THREE.CylinderGeometry(1, 1, 0.34, 160, 1);
   // Bright polished rim so each disc reads as a thick lens, not a flat ellipse.
-  const rimLight = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.03, emissive: '#bdf2ff', emissiveIntensity: 0.75 });
-  const rimDark = new THREE.MeshPhysicalMaterial({ color: '#7fd0ff', roughness: 0.1, clearcoat: 1, emissive: '#3fb6ff', emissiveIntensity: 0.6 });
+  const rimLight = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.03, emissive: '#f1f1ee', emissiveIntensity: 0.6 });
+  const rimDark = new THREE.MeshPhysicalMaterial({ color: '#ff8a6b', roughness: 0.1, clearcoat: 1, emissive: '#ff4a1c', emissiveIntensity: 0.6 });
   // [x, y, z, radius, rotX, rotY, rotZ, material]
   const layout: [number, number, number, number, number, number, number, THREE.Material][] =
     variant === 'grow'

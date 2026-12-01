@@ -73,24 +73,24 @@ function discGeometry() {
 
 function materials() {
   const frost = new THREE.MeshPhysicalMaterial({
-    color: '#c8dcff', transmission: 1, roughness: 0.42, thickness: 0.35, ior: 1.5,
-    attenuationColor: '#4a7cf0', attenuationDistance: 3,
+    color: '#f1f1ee', transmission: 1, roughness: 0.42, thickness: 0.35, ior: 1.5,
+    attenuationColor: '#9a9ea8', attenuationDistance: 3,
     specularIntensity: 0.3, clearcoat: 0.3, clearcoatRoughness: 0.5,
     // Frosted glass scatters light: a milky sheen lifts it above the background.
-    sheen: 0.6, sheenColor: new THREE.Color('#7aa6ff'), sheenRoughness: 0.75,
+    sheen: 0.6, sheenColor: new THREE.Color('#c4c7ce'), sheenRoughness: 0.75,
   });
   frost.envMapIntensity = 0.6;
   const pale = frost.clone();
-  pale.color = new THREE.Color('#d8e6ff');
-  pale.attenuationColor = new THREE.Color('#7fb0ff');
+  pale.color = new THREE.Color('#eceae6');
+  pale.attenuationColor = new THREE.Color('#9a9fab');
   pale.attenuationDistance = 4;
   pale.roughness = 0.6;
   const navy = new THREE.MeshPhysicalMaterial({
-    color: '#0a0f5a', roughness: 0.4, clearcoat: 0.35, clearcoatRoughness: 0.3,
+    color: '#0b0c0f', roughness: 0.4, clearcoat: 0.35, clearcoatRoughness: 0.3,
   });
   navy.envMapIntensity = 0.7;
   const cobalt = new THREE.MeshPhysicalMaterial({
-    color: '#2448c8', roughness: 0.34, transmission: 0.3, thickness: 0.35,
+    color: '#ff4a1c', roughness: 0.34, transmission: 0.3, thickness: 0.35,
     clearcoat: 0.85, clearcoatRoughness: 0.28,
   });
   cobalt.envMapIntensity = 0.8;
@@ -119,9 +119,9 @@ export function mountChain(host: HTMLElement, { reduce, progress }: Opts) {
   bgc.width = 8; bgc.height = 512;
   const g = bgc.getContext('2d')!;
   const grad = g.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, '#08298c');
-  grad.addColorStop(0.55, '#0f47b8');
-  grad.addColorStop(1, '#1f8fe6');
+  grad.addColorStop(0, '#0b0c10');
+  grad.addColorStop(0.55, '#1c1f26');
+  grad.addColorStop(1, '#3a3e48');
   g.fillStyle = grad; g.fillRect(0, 0, 8, 512);
   const bgTex = new THREE.CanvasTexture(bgc);
   bgTex.colorSpace = THREE.SRGBColorSpace;
@@ -135,14 +135,14 @@ export function mountChain(host: HTMLElement, { reduce, progress }: Opts) {
   // not a neutral grey studio, so dark enamel reads deep blue instead of slate.
   const envScene = new THREE.Scene();
   envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 48, 24), new THREE.MeshBasicMaterial({ map: bgTex, side: THREE.BackSide })));
-  const panel = new THREE.Mesh(new THREE.PlaneGeometry(40, 18), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 3.6, 4.2), side: THREE.DoubleSide }));
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(40, 18), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.9, 3.9, 3.9), side: THREE.DoubleSide }));
   panel.position.set(-14, 34, 14);
   panel.lookAt(0, 0, 0);
   envScene.add(panel);
   scene.environment = pmrem.fromScene(envScene, 0.04).texture;
   scene.environmentIntensity = 0.8;
-  scene.add(new THREE.HemisphereLight('#bcd6ff', '#0a2a80', 1.1));
-  const key = new THREE.DirectionalLight('#e6f0ff', 1.6);
+  scene.add(new THREE.HemisphereLight('#eceef2', '#15171c', 1.1));
+  const key = new THREE.DirectionalLight('#ffffff', 1.6);
   key.position.set(-6, 9, 7);
   scene.add(key);
 
@@ -156,7 +156,7 @@ export function mountChain(host: HTMLElement, { reduce, progress }: Opts) {
   const mats = materials();
   // Polished rim: the thin silver-blue edge line every disc in the reference carries.
   const rimGeo = new THREE.TorusGeometry(DISC_R - DISC_T * 0.5, DISC_T * 0.5, 10, 200).rotateX(Math.PI / 2);
-  const rimMat = new THREE.MeshPhysicalMaterial({ color: '#8fb0ff', roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04 });
+  const rimMat = new THREE.MeshPhysicalMaterial({ color: '#c9ccd3', roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04 });
   rimMat.envMapIntensity = 1.2;
   const discs = Array.from({ length: count }, (_, i) => {
     const m = new THREE.Mesh(geo, mats[i % mats.length]);
