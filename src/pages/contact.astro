@@ -22,7 +22,7 @@ import { services, site } from '../data/site';
         )}
       </div>
 
-      <form class="form" data-form data-endpoint={site.formEndpoint} novalidate>
+      <form class="form" data-form data-endpoint={site.formEndpoint} data-email={site.email} novalidate>
         <fieldset>
           <legend class="f-label">What do you need? <span class="f-hint">Pick one or more</span></legend>
           <div class="f-chips">
@@ -155,6 +155,27 @@ import { services, site } from '../data/site';
 
     const endpoint = form.dataset.endpoint;
     if (!endpoint) {
+      // No form service yet: hand the brief to the visitor's email app, addressed to us.
+      const to = form.dataset.email;
+      if (to) {
+        const mode = form.querySelector<HTMLInputElement>('input[name="mode"]:checked')?.parentElement?.textContent?.trim() ?? '';
+        const company = form.querySelector<HTMLInputElement>('#f-company')!.value.trim();
+        const details = [
+          `Name: ${name.value.trim()}`,
+          company && `Company: ${company}`,
+          `Email: ${email.value.trim()}`,
+          `Services: ${chosen.join(', ')}`,
+          mode && `How we'd work: ${mode}`,
+        ].filter(Boolean);
+        const body = `${details.join('\n')}\n\n${brief.value.trim()}`;
+        location.href = `mailto:${to}?subject=${encodeURIComponent(`New brief from ${name.value.trim()}`)}&body=${encodeURIComponent(body)}`;
+        status.innerHTML = '';
+        status.append('Your email app should open with the brief ready to send. If it doesn’t, email us at ');
+        const link = Object.assign(document.createElement('a'), { href: `mailto:${to}`, textContent: to });
+        status.append(link, '.');
+        status.classList.add('is-ok');
+        return;
+      }
       status.textContent = 'Sorry, this form can’t send messages yet, so nothing was sent. Please try again soon.';
       status.classList.add('is-bad');
       return;

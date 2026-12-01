@@ -3,8 +3,8 @@
 
 export const site = {
   name: 'OneVisionMinds',
-  // TODO: add real contact details. Empty values are hidden on the site.
-  email: '',
+  // Contact details. Empty values are hidden on the site.
+  email: 'hello@onevisionminds.com',
   phone: '',
   address: '',
   socials: [] as { label: string; href: string }[],
