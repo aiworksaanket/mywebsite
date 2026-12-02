@@ -1,6 +1,7 @@
 ---
 import { audience } from '../../data/site';
-const groups = [0, 1, 2, 3];
+// Three copies of the list are enough for a seamless loop (the reel is at most one copy tall).
+const groups = [0, 1, 2];
 ---
 <section class="ind bg-blue" aria-labelledby="ind-title" data-ind>
   <div class="wrap ind-in">
@@ -21,12 +22,17 @@ const groups = [0, 1, 2, 3];
           ))}
         </div>
       </div>
-      <!-- Spotlight layer: the same list in white, revealed in a circle that follows the cursor -->
-      <div class="ind-layer ind-layer--light" aria-hidden="true" data-ind-light>
-        <div class="ind-move">
-          {groups.map(() => (
-            <div class="ind-group">{audience.items.map((it) => <p class="ind-item">{it}</p>)}</div>
-          ))}
+      <!-- Spotlight: a round lens that follows the cursor, showing the same list in white.
+           Only transforms change while it moves, so the browser repaints nothing. -->
+      <div class="ind-lens" aria-hidden="true" data-ind-lens>
+        <div class="ind-lens-in" data-ind-lens-in>
+          <div class="ind-layer ind-layer--light">
+            <div class="ind-move">
+              {groups.map(() => (
+                <div class="ind-group">{audience.items.map((it) => <p class="ind-item">{it}</p>)}</div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -39,41 +45,45 @@ const groups = [0, 1, 2, 3];
   .ind-side { display: flex; flex-direction: column; justify-content: space-between; padding-block: var(--s5); }
   .ind-tag {
     align-self: flex-start; display: inline-flex; align-items: center; min-height: 36px; padding: 0 1rem;
-    border: 1px solid rgb(255 255 255 / 0.45); border-radius: 999px; font-size: 0.85rem; color: var(--on-blue-2);
+    border: 1px solid rgb(255 255 255 / 0.45); border-radius: 999px; font-size: 0.875rem; color: var(--on-blue-2);
   }
   .ind-copy { display: grid; gap: var(--s2); max-width: 30ch; }
   .ind-copy h2 { color: var(--white); }
 
   .ind-reel { position: relative; overflow: hidden; cursor: none; margin-right: calc(-1 * var(--gutter) - 12vw); }
   .ind-layer { position: absolute; top: 0; right: 0; left: 9vw; }
-  .ind-layer--light {
-    --x: -9999px; --y: -9999px; --scale: 0; --radius: 175px;
-    clip-path: circle(calc(var(--radius) * var(--scale)) at var(--x) var(--y));
-    pointer-events: none;
+  /* The lens is a fixed 350px circle moved and scaled with transforms; its inner copy of the
+     reel is counter-transformed so the white words line up exactly with the grey ones. */
+  .ind-lens {
+    position: absolute; left: 0; top: 0; width: 350px; height: 350px; border-radius: 50%;
+    overflow: hidden; pointer-events: none; visibility: hidden; will-change: transform;
+    transform: translate3d(-9999px, 0, 0);
   }
-  .ind-layer--light::after {
-    content: ''; position: absolute; inset: 0; pointer-events: none;
-    background: repeating-radial-gradient(circle at var(--x) var(--y), rgb(255 255 255 / 0.22) 0 1px, transparent 1px 6px);
+  .ind-lens::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: repeating-radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.22) 0 1px, transparent 1px 6px);
   }
-  .ind-move { display: flex; flex-direction: column; animation: ind-roll 24s linear infinite; }
+  .ind-lens-in { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+  .ind-move { display: flex; flex-direction: column; animation: ind-roll 30s linear infinite; will-change: transform; }
+  .ind.is-off .ind-move { animation-play-state: paused; }
   .ind-group { display: flex; flex-direction: column; }
   .ind-item {
-    font-size: clamp(3rem, 1rem + 6.4vw, 7.5rem); line-height: 1.08; letter-spacing: -0.03em;
+    font-size: clamp(3.25rem, 2.2rem + 4.2vw, 6rem); line-height: 1; letter-spacing: -0.04em;
     color: var(--blue-soft); white-space: nowrap;
   }
   .ind-layer--light .ind-item { color: var(--white); }
-  @keyframes ind-roll { to { transform: translateY(-25%); } }
+  @keyframes ind-roll { to { transform: translateY(calc(-100% / 3)); } }
 
   @media (max-width: 760px) {
     .ind-in { grid-template-columns: 1fr; height: auto; min-height: 0; max-height: none; padding-block: var(--s5); }
     .ind-side { padding-block: 0; gap: var(--s4); }
     .ind-reel { height: 60svh; margin-right: calc(-1 * var(--gutter) - 20vw); cursor: auto; }
     .ind-layer { left: 0; }
-    .ind-layer--light { display: none; }
+    .ind-lens { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     .ind-move { animation: none; }
-    .ind-layer--light { display: none; }
+    .ind-lens { display: none; }
   }
 </style>
 
@@ -82,28 +92,44 @@ const groups = [0, 1, 2, 3];
   splitReveal('[data-ind-ttl]');
   splitReveal('[data-ind-text]', { y: 15, delay: 0.35 });
 
+  const sec = document.querySelector<HTMLElement>('[data-ind]');
   const reel = document.querySelector<HTMLElement>('[data-ind-reel]');
-  const light = document.querySelector<HTMLElement>('[data-ind-light]');
-  if (reel && light && !reduceMotion()) {
+  const lens = document.querySelector<HTMLElement>('[data-ind-lens]');
+  const inner = document.querySelector<HTMLElement>('[data-ind-lens-in]');
+  if (sec) {
+    // The list only rolls while the section is on screen.
+    new IntersectionObserver(([e]) => sec.classList.toggle('is-off', !e.isIntersecting)).observe(sec);
+  }
+  if (reel && !reduceMotion()) {
     gsap.from('[data-ind-tag]', { y: 30, opacity: 0, duration: 0.9, ease: 'power3.out', clearProps: 'transform,opacity', scrollTrigger: { trigger: reel, start: 'top center', once: true } });
   }
-  if (reel && light && !reduceMotion() && matchMedia('(hover: hover)').matches) {
+  if (reel && lens && inner && !reduceMotion() && matchMedia('(hover: hover)').matches) {
     // Spotlight follows the cursor with easing; it grows in on enter and shrinks away on leave.
-    let x = -9999, y = -9999, tx = x, ty = y, s = 0, ts = 0, raf = 0;
+    // x, y are in the reel's own coordinates. Everything is a transform: nothing is repainted.
+    const R = 175;
+    const size = () => { inner.style.width = `${reel.offsetWidth}px`; inner.style.height = `${reel.offsetHeight}px`; };
+    size(); new ResizeObserver(size).observe(reel);
+    let cx = 0, cy = 0, x = 0, y = 0, tx = 0, ty = 0, s = 0, ts = 0, raf = 0, shown = false;
     const tick = () => {
+      const b = reel.getBoundingClientRect();
+      tx = cx - b.left; ty = cy - b.top;
       x += (tx - x) * 0.18; y += (ty - y) * 0.18; s += (ts - s) * 0.2;
-      light.style.setProperty('--x', `${x}px`);
-      light.style.setProperty('--y', `${y}px`);
-      light.style.setProperty('--scale', s.toFixed(3));
-      raf = Math.abs(ts - s) > 0.001 || Math.abs(tx - x) > 0.5 || Math.abs(ty - y) > 0.5 ? requestAnimationFrame(tick) : 0;
+      const vis = s > 0.01;
+      if (vis !== shown) { shown = vis; lens.style.visibility = vis ? 'visible' : 'hidden'; }
+      if (vis) {
+        lens.style.transform = `translate3d(${(x - R).toFixed(1)}px, ${(y - R).toFixed(1)}px, 0) scale(${s.toFixed(4)})`;
+        inner.style.transform = `translate3d(${R}px, ${R}px, 0) scale(${(1 / s).toFixed(4)}) translate3d(${(-x).toFixed(1)}px, ${(-y).toFixed(1)}px, 0)`;
+      }
+      raf = Math.abs(ts - s) > 0.001 || Math.abs(tx - x) > 0.3 || Math.abs(ty - y) > 0.3 ? requestAnimationFrame(tick) : 0;
     };
     const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
     reel.addEventListener('mousemove', (e) => {
-      const r = light.getBoundingClientRect();
-      tx = e.clientX - r.left; ty = e.clientY - r.top;
-      if (s < 0.01 && ts === 0) { x = tx; y = ty; }
+      cx = e.clientX; cy = e.clientY;
+      if (s < 0.01 && ts === 0) { const b = reel.getBoundingClientRect(); x = cx - b.left; y = cy - b.top; }
       ts = 1; kick();
-    });
+    }, { passive: true });
     reel.addEventListener('mouseleave', () => { ts = 0; kick(); });
+    // keep the lens on the words under the cursor while the page scrolls
+    window.addEventListener('scroll', () => { if (ts) kick(); }, { passive: true });
   }
 </script>

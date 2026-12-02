@@ -21,8 +21,11 @@
 <script>
   const cur = document.querySelector<HTMLElement>('[data-cur]')!;
   const text = cur.querySelector<HTMLElement>('[data-cur-text]')!;
-  const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-  if (!touch) {
+  // Same test as the CSS that hides the system pointer over [data-cursor]. It used to check
+  // for a touchscreen instead, so on a touchscreen laptop used with a mouse the system
+  // pointer was hidden and this label never appeared: no cursor at all over the footer.
+  const finePointer = matchMedia('(hover: hover)').matches;
+  if (finePointer) {
     let x = 0, y = 0, tx = 0, ty = 0, raf = 0, active: HTMLElement | null = null;
     const tick = () => {
       const k = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0.23;

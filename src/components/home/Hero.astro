@@ -24,11 +24,11 @@ import { hero } from '../../data/site';
   .top { position: relative; background: var(--white); }
   .top-content {
     min-height: min(64svh, 640px);
-    display: grid; align-content: end; gap: var(--s4);
+    display: grid; align-content: center; gap: var(--s4);
     padding-top: calc(var(--header-h) + var(--s5)); padding-bottom: var(--s5);
   }
   /* Two set lines on wide screens, sized to fit the measure; natural wrapping on small ones. */
-  .top-title { max-width: none; font-size: min(var(--t-hero), 4.2vw); }
+  .top-title { max-width: none; font-size: min(var(--t-hero), 4.45vw); }
   .top-line { display: block; white-space: nowrap; }
   .top-actions { display: flex; align-items: center; gap: var(--s4); flex-wrap: wrap; }
   .top-stage { height: 200svh; }
@@ -36,7 +36,7 @@ import { hero } from '../../data/site';
   .top-band :global(.glass) { transform-origin: 50% 0; }
   @media (max-width: 700px) {
     .top-content { min-height: 0; padding-top: calc(var(--header-h) + var(--s4)); }
-    .top-title { font-size: clamp(2.1rem, 9vw, 2.6rem); max-width: 21ch; }
+    .top-title { font-size: clamp(2.1rem, 9.25vw, 2.6rem); max-width: 21ch; }
     .top-line { display: inline; white-space: normal; }
     .top-actions { gap: var(--s3); }
   }

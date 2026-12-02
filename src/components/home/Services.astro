@@ -35,7 +35,7 @@ import ServiceArt from './ServiceArt.astro';
     font-size: clamp(5rem, 2rem + 13vw, 15rem); font-weight: 400; letter-spacing: -0.03em; line-height: 0.9;
     width: max-content; margin-inline: auto; transform-origin: 50% 50%;
   }
-  .svc-body { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5); }
+  .svc-body { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); }
   .svc-vis { position: relative; }
   .svc-pin { position: sticky; top: calc(50svh - 230px); width: min(100%, 460px); aspect-ratio: 1; margin-inline: auto; }
   .svc-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -81,6 +81,8 @@ import ServiceArt from './ServiceArt.astro';
     .svc-art :global(.pulse), .svc-art-m :global(.pulse) { animation: svc-pulse 1.8s ease-in-out infinite; }
     .svc-art :global(.ripple), .svc-art-m :global(.ripple) { stroke: var(--signal); animation: svc-ripple 3s ease-out infinite; }
   }
+  /* Loops hold still unless their artwork is the one on screen (the script adds .is-live). */
+  .svc-art:not(.is-live) :global(*), .svc-art-m:not(.is-live) :global(*) { animation-play-state: paused !important; }
   @keyframes svc-cursor { 0%, 100% { transform: translate(18px, 16px); } 40%, 70% { transform: translate(0, 0); } 52% { transform: translate(0, 0) scale(0.9); } }
   @keyframes svc-click { 0%, 48% { opacity: 0; transform: scale(0.4); } 52% { opacity: 1; } 80%, 100% { opacity: 0; transform: scale(2.2); } }
   @keyframes svc-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
@@ -90,7 +92,7 @@ import ServiceArt from './ServiceArt.astro';
   @keyframes svc-ripple { 0% { opacity: 0.9; transform: scale(0.5); } 100% { opacity: 0; transform: scale(2.6); } }
   .svc-list { display: grid; }
   .svc-art-m { display: none; }
-  .svc-item { min-height: 100svh; display: grid; align-content: center; gap: var(--s3); padding-block: var(--s4); }
+  .svc-item { min-height: 100svh; display: grid; align-content: center; gap: var(--s4); padding-block: var(--s4); }
   .svc-item > * { will-change: opacity, transform; }
   .svc-item h3 { max-width: 14ch; }
   .svc-more { justify-self: start; color: var(--blue); margin-top: var(--s1); }
@@ -100,7 +102,7 @@ import ServiceArt from './ServiceArt.astro';
     .svc-body { grid-template-columns: 1fr; padding-top: var(--s4); }
     .svc-vis { display: none; }
     .svc-body { padding-block: var(--s6); }
-    .svc-item { min-height: 0; padding-block: var(--s4); border-bottom: 1px solid var(--line); }
+    .svc-item { min-height: 0; gap: var(--s3); padding-block: var(--s4); border-bottom: 1px solid var(--line); }
     .svc-item > * { will-change: auto; }
     .svc-art-m { display: block; width: 72%; max-width: 300px; justify-self: center; overflow: visible; margin-bottom: var(--s2); }
   }
@@ -197,6 +199,26 @@ import ServiceArt from './ServiceArt.astro';
       wire();
       mq.addEventListener('change', wire);
     }
+
+    // Ambient loops (cursor, gear, packets, ripples) run only on the artwork being looked at.
+    // SVG drawings can't be handed to the GPU, so every running loop repaints its whole SVG
+    // each frame, even while hidden or scrolled far away. Everything else stays paused.
+    const reduce = reduceMotion();
+    const live = (svg: SVGSVGElement | null, on: boolean) => {
+      if (!svg) return;
+      svg.classList.toggle('is-live', on);
+      if (on && !reduce) svg.unpauseAnimations?.(); else svg.pauseAnimations?.();
+    };
+    sec.querySelectorAll<SVGSVGElement>('.svc-art, .svc-art-m').forEach((s) => live(s, false));
+    items.forEach((item) => {
+      const art = sec.querySelector<SVGSVGElement>(`[data-art="${item.dataset.svcItem}"]`);
+      ScrollTrigger.create({
+        trigger: item, start: 'top 75%', end: 'bottom 25%', refreshPriority: -1,
+        onToggle: (st) => live(art, st.isActive),
+      });
+    });
+    const mio = new IntersectionObserver((es) => es.forEach((e) => live(e.target as SVGSVGElement, e.isIntersecting)));
+    sec.querySelectorAll<SVGSVGElement>('.svc-art-m').forEach((s) => mio.observe(s));
     ScrollTrigger.sort();
     ScrollTrigger.refresh();
   }

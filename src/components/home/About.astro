@@ -5,7 +5,7 @@ const { overlap = true, cta = true } = Astro.props;
 ---
 <section class:list={['about bg-blue', { 'is-overlap': overlap }]} aria-label="About OneVisionMinds" data-about>
   <div class="wrap">
-    <p class="t-m about-intro" data-light>{about.intro}</p>
+    <p class="t-s about-intro" data-light>{about.intro}</p>
 
     <div class="about-points" data-points>
       <svg class="about-lines" aria-hidden="true" data-lines><path data-line="0" /><path data-line="1" /></svg>
@@ -19,7 +19,7 @@ const { overlap = true, cta = true } = Astro.props;
             </span>
           </div>
           <div class="about-copy">
-            <h2 class="t-l">{p.title}</h2>
+            <h2 class="t-ml">{p.title}</h2>
             <p class="p">{p.text}</p>
           </div>
         </div>
@@ -35,7 +35,8 @@ const { overlap = true, cta = true } = Astro.props;
   /* Slides up over the hero band, starting a little before the band is fully in view, so the
      black under the particle waves stays short. */
   .about.is-overlap { margin-top: -130svh; }
-  .about-intro { max-width: 28ch; margin-left: auto; margin-right: 6%; color: var(--white); line-height: 1.22; }
+  /* Reference: a 24px lead set in the right half of the page. */
+  .about-intro { max-width: 22em; margin-left: 50%; color: var(--white); line-height: 1.3; }
   .about-points { position: relative; margin-top: var(--s6); display: grid; gap: clamp(3rem, 2rem + 6vw, 8rem); }
   /* The figures and connectors are drawn in points on a canvas (src/scripts/aboutFigures.ts).
      The SVG lines and orbit pieces below stay in the page, invisible, because the scroll
@@ -48,11 +49,11 @@ const { overlap = true, cta = true } = Astro.props;
   .about-row .about-copy { order: 1; padding-left: 4%; }
   .about-row.is-flip .about-fig { order: 1; }
   .about-row.is-flip .about-copy { order: 2; padding-left: 0; }
-  .about-copy { display: grid; gap: var(--s3); }
-  .about-copy .p { font-size: var(--t-s); line-height: 1.45; max-width: 32ch; }
+  .about-copy { display: grid; gap: var(--s4); }
+  .about-copy .p { max-width: 40ch; }
   .about-copy h2 { color: var(--white); }
 
-  .orbit { position: relative; display: block; width: clamp(170px, 17vw, 280px); aspect-ratio: 1; visibility: hidden; }
+  .orbit { position: relative; display: block; width: clamp(170px, 15.3vw, 260px); aspect-ratio: 1; visibility: hidden; }
   .orbit-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.7); }
   .orbit-core { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--white); box-shadow: 0 0 0 9px rgb(255 255 255 / 0.08); }
   .orbit-spin { position: absolute; inset: 0; transform: rotate(20deg); }
@@ -61,7 +62,8 @@ const { overlap = true, cta = true } = Astro.props;
   .about-cta { margin-top: var(--s6); display: flex; justify-content: center; }
 
   @media (max-width: 760px) {
-    .about-intro { margin-right: 0; }
+    .about-intro { margin-left: 0; }
+    .about-copy { gap: var(--s2); }
     .about-row, .about-row.is-flip { grid-template-columns: 1fr; gap: var(--s3); }
     .about-row .about-fig, .about-row.is-flip .about-fig { order: 1; justify-self: start; }
     .about-row .about-copy, .about-row.is-flip .about-copy { order: 2; padding-left: 0; }

@@ -38,15 +38,21 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
   .hdr {
     position: fixed; inset: 0 0 auto 0; z-index: 50; height: var(--header-h);
     transition: background-color 0.4s var(--ease), transform 0.6s var(--ease), box-shadow 0.4s;
+    /* No will-change/transform here while it's at rest: either one makes the header the frame
+       for its position: fixed children, which squeezed the full-screen mobile menu into the
+       64px bar. (A fixed header is already on its own layer, so the slide stays smooth.) */
   }
   .hdr.is-solid { background: rgb(255 255 255 / 0.96); box-shadow: 0 1px 0 var(--line); }
   .hdr.is-hidden { transform: translateY(-100%); }
   .hdr-in { height: 100%; display: flex; align-items: center; gap: var(--s4); }
   .hdr-logo { text-decoration: none; }
   .logo-word { letter-spacing: -0.03em; }
-  .hdr-nav { margin-left: auto; }
-  .hdr-nav ul { display: flex; gap: 2rem; }
-  .hdr-nav a { color: var(--blue); text-decoration: none; font-size: 0.95rem; font-weight: 500; letter-spacing: -0.01em; position: relative; }
+  .hdr-in { position: relative; }
+  /* As in the reference, the links start on the page's centre line and the CTA sits at the right edge. */
+  .hdr-nav { position: absolute; left: 50%; }
+  .hdr-cta { margin-left: auto; }
+  .hdr-nav ul { display: flex; gap: 2.25rem; }
+  .hdr-nav a { color: var(--blue); text-decoration: none; font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; position: relative; }
   .hdr-nav a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform 0.5s var(--ease); }
   .hdr-nav a:hover::after, .hdr-nav a[aria-current='page']::after { transform: scaleX(1); transform-origin: left; }
   .hdr-menu { display: none; margin-left: auto; color: var(--blue); }
@@ -73,26 +79,46 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
   const btn = document.querySelector<HTMLButtonElement>('[data-menu-btn]')!;
   const label = document.querySelector<HTMLElement>('[data-menu-label]')!;
   const menu = document.querySelector<HTMLElement>('[data-menu]')!;
-  let last = 0;
   const isOpen = () => btn.getAttribute('aria-expanded') === 'true';
-  const onScroll = () => {
-    const y = window.scrollY;
-    if (!isOpen()) {
-      hdr.classList.toggle('is-solid', y > 30);
-      hdr.classList.toggle('is-hidden', y > 500 && y > last + 2);
-      if (y < last - 2) hdr.classList.remove('is-hidden');
-    }
-    last = y;
+  // Hide on the way down, show on the way up. The old check compared each scroll event with
+  // the one before and showed the header whenever a step was 2px or less, so the slow tail of
+  // a phone flick (1–2px steps) flashed it back in mid-scroll. Now movement is added up per
+  // direction: 12px down hides it, 60px up brings it back, tiny jitters do nothing. It runs
+  // once per frame and only touches the DOM when the state actually changes.
+  let last = window.scrollY, travel = 0, solid = false, hidden = false, raf = 0, quietUntil = 0;
+  const set = (s: boolean, h: boolean) => {
+    if (s !== solid) { solid = s; hdr.classList.toggle('is-solid', s); }
+    if (h !== hidden) { hidden = h; hdr.classList.toggle('is-hidden', h); }
   };
+  const update = () => {
+    raf = 0;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const y = Math.min(Math.max(window.scrollY, 0), Math.max(max, 0)); // ignore iOS overscroll bounce
+    const d = y - last;
+    last = y;
+    if (isOpen()) return;
+    // A resize (phone address bar, rotation) or a pinned section re-measuring can jump the
+    // scroll position without the visitor scrolling; don't read that as a direction.
+    if (performance.now() < quietUntil) { travel = 0; set(y > 30, hidden && y > 120); return; }
+    if (d !== 0 && Math.sign(d) !== Math.sign(travel)) travel = 0;
+    travel += d;
+    let h = hidden;
+    if (y <= 120) h = false;
+    else if (travel > 12 && y > 300) h = true;
+    else if (travel < -60) h = false;
+    set(y > 30, h);
+  };
+  const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
   window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
+  window.addEventListener('resize', () => { quietUntil = performance.now() + 400; }, { passive: true });
+  update();
   const setOpen = (open: boolean) => {
     btn.setAttribute('aria-expanded', String(open));
     label.textContent = open ? 'Close' : 'Menu';
     menu.hidden = !open;
     hdr.classList.toggle('menu-open', open);
     (window as any).__lenis?.[open ? 'stop' : 'start']();
-    if (!open) onScroll();
+    if (!open) { last = window.scrollY; travel = 0; onScroll(); }
   };
   btn.addEventListener('click', () => setOpen(!isOpen()));
   document.addEventListener('keydown', (e) => {

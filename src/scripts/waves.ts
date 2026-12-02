@@ -24,6 +24,8 @@ type Opts = { reduce: boolean; progress: MotionValue<number>; variant?: 'hero' |
 
 /** How closely the talk ribbons meet at rest; hovering the panel adds TALK_LEAN. */
 const TALK_PINCH = 0.55, TALK_LEAN = 0.3;
+/** The hero has no bright knot like Grow's, so its points get a little more light to match it. */
+const HERO_GLOW = 1.25;
 
 const COLORS = {
   bg: '#0b0c10',
@@ -133,6 +135,7 @@ const DUST_VERT = /* glsl */ `
 const RIBBON_VERT = /* glsl */ `
   ${POINTER_GLSL}
   uniform float uPR, uSize, uGain;
+  uniform float uGlow;   // per-scene brightness lift
   uniform float uRise;   // climb of the whole wave from left to right
   uniform float uPinch;  // 0..1: how tightly the ribbons gather into a knot at x = 0
   uniform vec4 uA[3];
@@ -170,7 +173,7 @@ const RIBBON_VERT = /* glsl */ `
     vColor = mix(base, uOrange, k);
     float ends = smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.9, 1.0, u));
     float a = (0.12 + 0.75 * pow(abs(v), 6.0)) * ends * (0.8 + 0.6 * k) * B.w;
-    a *= (0.7 + 0.3 * sin(t * 0.9 + seed * 40.0)) * (1.0 + f * 0.6) * uGain * 2.1;
+    a *= (0.7 + 0.3 * sin(t * 0.9 + seed * 40.0)) * (1.0 + f * 0.6) * uGain * 2.1 * uGlow;
     a *= 1.0 + 1.3 * uPinch * exp(-x * x / 0.9); // the knot glows
     float size = uSize * (0.6 + 0.7 * fract(seed * 13.7)) * (1.0 + 0.35 * k) * uPR / -mv.z;
     if (size < 1.2) { a *= size / 1.2; size = 1.2; }
@@ -182,7 +185,7 @@ const RIBBON_VERT = /* glsl */ `
 /* -------------------------------------------------------------------- mount */
 
 export function mountWaves(host: HTMLElement, { reduce, progress, variant = 'hero' }: Opts) {
-  const grow = variant === 'grow', talk = variant === 'talk';
+  const grow = variant === 'grow', talk = variant === 'talk', HERO = !grow && !talk;
   const coarse = window.matchMedia('(hover: none), (pointer: coarse)').matches;
   const w0 = host.clientWidth || window.innerWidth;
   const tier = coarse || w0 < 700 ? 0.38 : w0 < 1100 ? 0.65 : 1;
@@ -271,12 +274,14 @@ export function mountWaves(host: HTMLElement, { reduce, progress, variant = 'her
         ? [new THREE.Vector4(2.0, 0.9, 0.9, 1.0), new THREE.Vector4(2.0, 1.05, 0.8, 0.95), new THREE.Vector4(0.0, 1.4, 1.3, 0.6)]
         : grow
         ? [new THREE.Vector4(-0.4, 0.95, 1.0, 1.0), new THREE.Vector4(0.3, 1.2, 0.85, 0.85), new THREE.Vector4(1.0, 0.75, 1.2, 0.75)]
-        : [new THREE.Vector4(0.6, 1.05, 1.0, 1.0), new THREE.Vector4(1.4, 0.8, 0.8, 0.85), new THREE.Vector4(2.4, 1.3, 1.25, 0.7)] },
+        // hero: the Grow scene's colour mix (orange from just left of centre) and brightness
+        : [new THREE.Vector4(-0.1, 1.05, 1.0, 1.0), new THREE.Vector4(0.6, 0.8, 0.8, 0.85), new THREE.Vector4(1.3, 1.3, 1.25, 0.75)] },
       // C: direction, colours reversed (talk: the orange ribbon enters from the right)
       uC: { value: talk
         ? [new THREE.Vector4(1, 0, 0, 0), new THREE.Vector4(-1, 1, 0, 0), new THREE.Vector4(1, 0, 0, 0)]
         : [new THREE.Vector4(1, 0, 0, 0), new THREE.Vector4(1, 0, 0, 0), new THREE.Vector4(1, 0, 0, 0)] },
       uRise: { value: grow ? 0.16 : 0 },
+      uGlow: { value: HERO ? HERO_GLOW : 1 },
       uPinch: { value: grow ? 1 : talk ? TALK_PINCH : 0 },
       uWhite: { value: new THREE.Color(COLORS.white) },
       uSilver: { value: new THREE.Color(COLORS.silver) },

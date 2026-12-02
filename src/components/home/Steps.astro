@@ -29,7 +29,7 @@ import { steps } from '../../data/site';
   .st { position: relative; z-index: 2; overflow: hidden; border-bottom: 1px solid var(--line); }
   .st-pin { min-height: 100svh; display: grid; grid-template-rows: auto 1fr; padding-top: calc(var(--header-h) + var(--s5)); padding-bottom: var(--s4); }
   .st-head { position: relative; }
-  .st-step { font-size: var(--t-small); color: var(--grey); margin-bottom: var(--s3); font-variant-numeric: tabular-nums; }
+  .st-step { font-size: var(--t-body); color: var(--grey); margin-bottom: var(--s3); font-variant-numeric: tabular-nums; }
   .st-slides { position: relative; min-height: 13rem; }
   .st-slide { position: absolute; inset: 0 auto auto 0; display: grid; gap: var(--s3); visibility: hidden; }
   .st-slide.is-on { visibility: visible; }
@@ -56,9 +56,9 @@ import { steps } from '../../data/site';
       border: 1px solid var(--line); border-radius: 999px; margin-bottom: var(--s3);
     }
     .st-nav { top: 0; right: var(--gutter); }
-    .st-btn { width: 36px; height: 36px; }
+    /* Kept at 44px: the old 36px arrows were below a comfortable tap size. */
     .st-slides { min-height: 16rem; }
-    .st-ttl { font-size: clamp(2.1rem, 9vw, 2.6rem); }
+    .st-ttl { font-size: clamp(2.1rem, 9.25vw, 2.6rem); }
     .st-scene { height: 220px; margin-top: var(--s2); }
   }
   @media (prefers-reduced-motion: reduce) {

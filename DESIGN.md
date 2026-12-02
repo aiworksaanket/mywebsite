@@ -18,43 +18,49 @@ colors:
 typography:
   hero:
     fontFamily: "Inter Tight, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(2.25rem, 1.3rem + 3.2vw, 4rem)"
+    fontSize: "clamp(2.25rem, 1.5rem + 2.9vw, 4rem)"
     fontWeight: 400
-    lineHeight: 1.04
-    letterSpacing: "-0.03em"
+    lineHeight: 1.02
+    letterSpacing: "-0.04em"
   display:
     fontFamily: "Inter Tight, ui-sans-serif, system-ui, sans-serif"
     fontSize: "clamp(3rem, 1.5rem + 5.4vw, 6rem)"
     fontWeight: 400
-    lineHeight: 1
-    letterSpacing: "-0.03em"
+    lineHeight: 0.98
+    letterSpacing: "-0.04em"
   headline:
     fontFamily: "Inter Tight, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(2rem, 1.3rem + 2.6vw, 4rem)"
+    fontSize: "clamp(2.25rem, 1.5rem + 2.9vw, 4rem)"
     fontWeight: 400
-    lineHeight: 1.04
-    letterSpacing: "-0.025em"
+    lineHeight: 1.02
+    letterSpacing: "-0.04em"
+  headline-small:
+    fontFamily: "Inter Tight, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "clamp(1.5rem, 1.035rem + 1.905vw, 2.75rem)"
+    fontWeight: 400
+    lineHeight: 1.2
+    letterSpacing: "-0.035em"
   title:
     fontFamily: "Inter Tight, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(1.5rem, 1.2rem + 1vw, 2rem)"
+    fontSize: "clamp(1.25rem, 0.95rem + 1.25vw, 2rem)"
     fontWeight: 400
-    lineHeight: 1.14
-    letterSpacing: "-0.02em"
+    lineHeight: 1.2
+    letterSpacing: "-0.03em"
   subtitle:
     fontFamily: "Inter Tight, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(1.15rem, 1.05rem + 0.35vw, 1.375rem)"
+    fontSize: "clamp(1.125rem, 0.985rem + 0.571vw, 1.5rem)"
     fontWeight: 400
-    lineHeight: 1.35
-    letterSpacing: "-0.015em"
+    lineHeight: 1.3
+    letterSpacing: "-0.01em"
   body:
     fontFamily: "Inter Tight, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
-    lineHeight: 1.6
+    lineHeight: 1.5
   label:
     fontFamily: "Inter Tight, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.95rem"
-    fontWeight: 500
+    fontSize: "1rem"
+    fontWeight: 600
     lineHeight: 1.2
     letterSpacing: "-0.01em"
   small:
@@ -74,7 +80,7 @@ spacing:
   s4: "2.5rem"
   s5: "4rem"
   s6: "clamp(5rem, 3rem + 6vw, 8.5rem)"
-  gutter: "clamp(1rem, 0.2rem + 3.4vw, 3.5rem)"
+  gutter: "clamp(1.25rem, 0.45rem + 4.3vw, 4.375rem)"
   max: "1440px"
   header: "80px"
 components:
@@ -202,24 +208,26 @@ One deep blue carries the brand; a ladder of lighter blues serves line-art and s
 
 **Display Font:** Inter Tight (with ui-sans-serif, system-ui, sans-serif)
 **Body Font:** Inter Tight
-**Label Font:** Inter Tight at weight 500
+**Label Font:** Inter Tight at weight 600
 
 **Character:** One neo-grotesk throughout, set at regular weight with tight negative tracking so large type reads soft and confident rather than loud. Inter Tight is a deliberate free stand-in for the reference's licensed PP Mori; the detector's overused-font flag for it is waived in `.impeccable/config.json`. It is self-hosted as a variable woff2 (100 to 900) with latin and latin-ext subsets.
 
 ### Hierarchy
-- **Hero** (400, clamp 2.25 to 4rem, 1.04): the homepage opening statement only, grey, balanced, max about 21ch.
-- **Display** (400, clamp 3 to 6rem, 1): large single statements and numbers. Oversized one-offs (the pinned Services word up to 15rem, the Industries marquee up to 7.5rem) follow the same 400 weight and -0.03em tracking.
-- **Headline** (400, clamp 2 to 4rem, 1.04, -0.025em): section and service titles, balanced, 12 to 20ch.
-- **Title** (400, clamp 1.5 to 2rem, 1.14, -0.02em): card names and mid-level headings.
-- **Subtitle** (400, clamp 1.15 to 1.375rem, 1.35, -0.015em): FAQ questions and review quotes.
-- **Body** (400, 1rem, 1.6): paragraphs, max 46ch (up to 60ch in FAQ answers).
-- **Label** (500, 0.95rem, -0.01em): pills, nav, dot links.
+The scale is measured from the reference (gpg.dops.agency) at 390px and 1440px wide and interpolated between.
+- **Hero** (400, 36 to 64px, 1.02, -0.04em): the homepage opening statement only, grey, balanced, max about 21ch.
+- **Display** (400, 48 to 96px, 0.98, -0.04em): large single statements and numbers. Oversized one-offs (the pinned Services word up to 15rem, the Industries marquee 52 to 96px, the stat number 96 to 140px) follow the same tracking.
+- **Headline** (400, 36 to 64px, 1.02, -0.04em): section and service titles, balanced, 12 to 20ch.
+- **Headline small** (400, 24 to 44px, 1.2, -0.035em): the About Build / Automate / Market titles.
+- **Title** (400, 20 to 32px, 1.2, -0.03em): card names, mid-level headings, the FAQ closing line.
+- **Subtitle** (400, 18 to 24px, 1.3, -0.01em): lead paragraphs (About intro), FAQ questions and review quotes.
+- **Body** (400, 1rem, 1.5): paragraphs, max 46ch (up to 60ch in FAQ answers).
+- **Label** (600, 1rem, 0.875rem on phones, -0.01em): pills, nav, dot links.
 - **Small** (400, 0.875rem): captions, card categories, footer base, form hints.
 
 ### Named Rules
-**The Regular Weight Rule.** Display and headline type is weight 400. Weight 500 is for interactive labels and form labels only; nothing is bold.
+**The Regular Weight Rule.** Display and headline type is weight 400. Two display moments, the Grow words and the footer "Let's Talk", are 500, standing in for the reference's semibold there (Inter Tight 600 reads too heavy at that size). Weight 600 is for interactive labels; nothing is bold.
 
-**The Loose-Enough Tracking Rule.** Display tracking bottoms out at -0.03em and loosens as size drops (-0.025, -0.02, -0.015, -0.01). Tighter than -0.03em was reviewed and rejected.
+**The Tight-but-Clear Tracking Rule.** Display tracking is -0.04em and loosens as size drops (-0.035, -0.03, -0.01). The reference sets -0.05em in PP Mori; in the narrower Inter Tight that makes letters touch, so -0.04em is the floor.
 
 ## Layout
 

@@ -32,11 +32,13 @@
   --on-blue-2: #c9cbd1;
 
   --font: 'Inter Tight', ui-sans-serif, system-ui, sans-serif;
-  --t-hero: clamp(2.25rem, 1.3rem + 3.2vw, 4rem);
+  /* Scale matched to the reference at 390px and 1440px wide (36/64, 48/96, 24/44, 20/32, 18/24). */
+  --t-hero: clamp(2.25rem, 1.5rem + 2.9vw, 4rem);
   --t-xl: clamp(3rem, 1.5rem + 5.4vw, 6rem);
-  --t-l: clamp(2rem, 1.3rem + 2.6vw, 4rem);
-  --t-m: clamp(1.5rem, 1.2rem + 1vw, 2rem);
-  --t-s: clamp(1.15rem, 1.05rem + 0.35vw, 1.375rem);
+  --t-l: clamp(2.25rem, 1.5rem + 2.9vw, 4rem);
+  --t-ml: clamp(1.5rem, 1.035rem + 1.905vw, 2.75rem);
+  --t-m: clamp(1.25rem, 0.95rem + 1.25vw, 2rem);
+  --t-s: clamp(1.125rem, 0.985rem + 0.571vw, 1.5rem);
   --t-body: 1rem;
   --t-small: 0.875rem;
 
@@ -46,12 +48,13 @@
   --s4: 2.5rem;
   --s5: 4rem;
   --s6: clamp(5rem, 3rem + 6vw, 8.5rem);
-  --gutter: clamp(1rem, 0.2rem + 3.4vw, 3.5rem);
+  --gutter: clamp(1.25rem, 0.45rem + 4.3vw, 4.375rem);
   --max: 1440px;
   --header-h: 80px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   color-scheme: light;
 }
+@media (max-width: 700px) { :root { --header-h: 64px; } }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -89,13 +92,14 @@ html { scrollbar-color: var(--blue) var(--paper); }
 .wrap { width: 100%; max-width: var(--max); margin-inline: auto; padding-inline: var(--gutter); }
 
 /* Type */
-.t-hero { font-size: var(--t-hero); font-weight: 400; line-height: 1.04; letter-spacing: -0.03em; color: var(--grey); text-wrap: balance; }
-.t-xl { font-size: var(--t-xl); font-weight: 400; line-height: 1; letter-spacing: -0.03em; }
-.t-l { font-size: var(--t-l); font-weight: 400; line-height: 1.04; letter-spacing: -0.025em; text-wrap: balance; }
-.t-m { font-size: var(--t-m); font-weight: 400; line-height: 1.14; letter-spacing: -0.02em; }
-.t-s { font-size: var(--t-s); font-weight: 400; line-height: 1.35; letter-spacing: -0.015em; }
+.t-hero { font-size: var(--t-hero); font-weight: 400; line-height: 1.02; letter-spacing: -0.04em; color: var(--grey); text-wrap: balance; }
+.t-xl { font-size: var(--t-xl); font-weight: 400; line-height: 0.98; letter-spacing: -0.04em; }
+.t-l { font-size: var(--t-l); font-weight: 400; line-height: 1.02; letter-spacing: -0.04em; text-wrap: balance; }
+.t-ml { font-size: var(--t-ml); font-weight: 400; line-height: 1.2; letter-spacing: -0.035em; }
+.t-m { font-size: var(--t-m); font-weight: 400; line-height: 1.2; letter-spacing: -0.03em; }
+.t-s { font-size: var(--t-s); font-weight: 400; line-height: 1.3; letter-spacing: -0.01em; }
 .blue { color: var(--blue); }
-.p { font-size: var(--t-body); line-height: 1.6; color: var(--text); max-width: 46ch; }
+.p { font-size: var(--t-body); line-height: 1.5; color: var(--text); max-width: 46ch; }
 
 /* Fields */
 .bg-blue { background: var(--blue); color: var(--on-blue); }
@@ -110,9 +114,9 @@ html { scrollbar-color: var(--blue) var(--paper); }
   --pill-border: var(--blue);
   --pill-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 12'%3E%3Cpath d='M1 6h13M9 1l5 5-5 5' fill='none' stroke='%23003c97' stroke-width='1.6'/%3E%3C/svg%3E");
   position: relative; display: inline-flex; align-items: center;
-  min-height: 48px; padding: 0 1.5rem 0 3rem; border-radius: 999px; border: 0;
+  min-height: 47px; padding: 0 2rem 0 3rem; border-radius: 999px; border: 0;
   background: transparent; color: var(--pill-fg);
-  font-size: 0.95rem; font-weight: 500; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap;
+  font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap;
   cursor: pointer; isolation: isolate;
 }
 .pill::after {
@@ -141,11 +145,13 @@ html { scrollbar-color: var(--blue) var(--paper); }
 }
 .pill[disabled] { opacity: 0.6; cursor: not-allowed; }
 .pill[disabled]::before { width: 6px; height: 6px; left: 20px; }
+/* Phones: the reference's smaller pill (14px label), kept at a 44px touch target. */
+@media (max-width: 700px) { .pill { min-height: 44px; padding: 0 1.375rem 0 2.5rem; font-size: 0.875rem; } .dotlink { font-size: 0.875rem; } }
 @media (hover: none) { .pill:hover::after { transform: none; } .pill:hover::before { width: 6px; height: 6px; left: 20px; background-position: -24px 50%, 0 0; } }
 
 .dotlink {
   display: inline-flex; align-items: center; gap: 0.6rem;
-  color: var(--blue); font-weight: 500; font-size: 0.95rem; text-decoration: none;
+  color: var(--blue); font-weight: 600; font-size: 1rem; text-decoration: none;
 }
 .dotlink::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; transition: transform 0.5s var(--ease); }
 .dotlink:hover::before { transform: scale(1.8); }
