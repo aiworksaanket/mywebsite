@@ -10,8 +10,9 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
  * ambient dust for depth. All motion (ribbon flow, twinkle, pointer deformation) runs in vertex
  * shaders against stored rest positions, so particles always settle back.
  *
- * Two variants share everything but the ribbons' path and framing:
- * - hero: three loose ribbons drifting across the band, set high in the frame.
+ * Three variants share everything but the ribbons' path and framing:
+ * - hero: built like grow (a glowing knot, a gentle rise, white to pink to orange) but with the
+ *   knot left of centre and the ribbons opened wider across the band, set high in the frame.
  * - grow: the same ribbons gathered into one bright twisted knot at the centre, then rising to
  *   the upper right as they turn orange, read as growth. The Grow section's circle opens on
  *   the knot first.
@@ -24,8 +25,11 @@ type Opts = { reduce: boolean; progress: MotionValue<number>; variant?: 'hero' |
 
 /** How closely the talk ribbons meet at rest; hovering the panel adds TALK_LEAN. */
 const TALK_PINCH = 0.55, TALK_LEAN = 0.3;
-/** The hero has no bright knot like Grow's, so its points get a little more light to match it. */
-const HERO_GLOW = 1.25;
+/** The hero is built like Grow: ribbons gather into a glowing knot (left of centre, under the
+ *  headline's start), then rise gently to the right as they turn orange. */
+// Pinch and glow match the grow knot. The home band is full-bleed, so the same
+// light is spread thinner; the extra glow and bloom bring that knot back up.
+const HERO_KNOT = -1.0, HERO_PINCH = 1, HERO_RISE = 0.08, HERO_GLOW = 1.55;
 
 const COLORS = {
   bg: '#0b0c10',
@@ -137,7 +141,8 @@ const RIBBON_VERT = /* glsl */ `
   uniform float uPR, uSize, uGain;
   uniform float uGlow;   // per-scene brightness lift
   uniform float uRise;   // climb of the whole wave from left to right
-  uniform float uPinch;  // 0..1: how tightly the ribbons gather into a knot at x = 0
+  uniform float uPinch;  // 0..1: how tightly the ribbons gather into a knot at x = uKnot
+  uniform float uKnot;   // where along the screen the knot sits (0 = centre)
   uniform vec4 uA[3];
   uniform vec4 uB[3];
   uniform vec4 uC[3];    // x: direction (1 flows left to right, -1 right to left), y: 1 = colours reversed
@@ -154,8 +159,9 @@ const RIBBON_VERT = /* glsl */ `
     float xl = mix(-7.5, 8.5, u); // along the ribbon, from where it enters
     float x = xl * C.x;
     // near the knot the ribbons' own offsets and widths shrink, so they meet in one twist
-    float conv = mix(1.0, 0.16 + 0.84 * smoothstep(0.0, 2.2, abs(x)), uPinch);
-    float y = (A.x + 0.3 * sin(0.72 * x - t * 0.2 * B.z + A.z)) * conv + 0.55 * tanh(0.5 * x) + uRise * x;
+    float kx = x - uKnot;
+    float conv = mix(1.0, 0.16 + 0.84 * smoothstep(0.0, 2.2, abs(kx)), uPinch);
+    float y = (A.x + 0.3 * sin(0.72 * x - t * 0.2 * B.z + A.z)) * conv + 0.55 * tanh(0.5 * kx) + uRise * kx;
     float z = A.y * cos(0.55 * x + 0.15 * sin(t * 0.1 + A.z)) * conv;
     float th = B.y * x - t * 0.16 * B.z + A.z;
     float width = A.w * (0.3 + 0.7 * sin(3.14159 * clamp(u * 1.1 - 0.05, 0.0, 1.0))) * conv;
@@ -174,7 +180,7 @@ const RIBBON_VERT = /* glsl */ `
     float ends = smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.9, 1.0, u));
     float a = (0.12 + 0.75 * pow(abs(v), 6.0)) * ends * (0.8 + 0.6 * k) * B.w;
     a *= (0.7 + 0.3 * sin(t * 0.9 + seed * 40.0)) * (1.0 + f * 0.6) * uGain * 2.1 * uGlow;
-    a *= 1.0 + 1.3 * uPinch * exp(-x * x / 0.9); // the knot glows
+    a *= 1.0 + 1.3 * uPinch * exp(-kx * kx / 0.9); // the knot glows
     float size = uSize * (0.6 + 0.7 * fract(seed * 13.7)) * (1.0 + 0.35 * k) * uPR / -mv.z;
     if (size < 1.2) { a *= size / 1.2; size = 1.2; }
     gl_PointSize = size;
@@ -224,9 +230,11 @@ export function mountWaves(host: HTMLElement, { reduce, progress, variant = 'her
       if (halfH * aspect < 3.4) halfH = Math.min(3.4 / aspect, 7);
       return { dist: halfH / tanHalf, cy: 0.05 };
     }
-    let halfH = 2.45;
-    if (halfH * aspect < 2.7) halfH = Math.min(2.7 / aspect, 6.4);
-    const fromTop = aspect < 1 ? 0.22 : 0.3;
+    // Backed off a little so the rising orange stays in the band, and the knot set high enough
+    // to glow in the first screen, just under the headline.
+    let halfH = 2.8;
+    if (halfH * aspect < 2.9) halfH = Math.min(2.9 / aspect, 6.4);
+    const fromTop = aspect < 1 ? 0.22 : 0.24;
     return { dist: halfH / tanHalf, cy: WAVES_Y - (1 - 2 * fromTop) * halfH };
   };
   const group = new THREE.Group();
@@ -268,21 +276,23 @@ export function mountWaves(host: HTMLElement, { reduce, progress, variant = 'her
         ? [new THREE.Vector4(0.35, 0.9, 0.3, 0.55), new THREE.Vector4(-0.3, -1.0, 2.0, 0.5), new THREE.Vector4(0.0, 0.6, 4.0, 0.16)]
         : grow
         ? [new THREE.Vector4(0.55, 1.1, 0.4, 0.7), new THREE.Vector4(-0.5, -1.0, 2.3, 0.5), new THREE.Vector4(0.05, 0.9, 4.1, 0.3)]
-        : [new THREE.Vector4(0.15, 1.0, 0.0, 0.62), new THREE.Vector4(0.45, -1.05, 1.9, 0.42), new THREE.Vector4(-0.1, 0.8, 3.6, 0.24)] },
+        // hero: Grow's ribbons, opened a little wider and flowing longer either side of the knot
+        : [new THREE.Vector4(0.35, 1.15, 0.2, 0.72), new THREE.Vector4(-0.55, -1.05, 2.1, 0.52), new THREE.Vector4(0.1, 0.9, 3.8, 0.3)] },
       // B: x where orange begins, twist rate, speed, brightness
       uB: { value: talk
         ? [new THREE.Vector4(2.0, 0.9, 0.9, 1.0), new THREE.Vector4(2.0, 1.05, 0.8, 0.95), new THREE.Vector4(0.0, 1.4, 1.3, 0.6)]
         : grow
         ? [new THREE.Vector4(-0.4, 0.95, 1.0, 1.0), new THREE.Vector4(0.3, 1.2, 0.85, 0.85), new THREE.Vector4(1.0, 0.75, 1.2, 0.75)]
-        // hero: the Grow scene's colour mix (orange from just left of centre) and brightness
-        : [new THREE.Vector4(-0.1, 1.05, 1.0, 1.0), new THREE.Vector4(0.6, 0.8, 0.8, 0.85), new THREE.Vector4(1.3, 1.3, 1.25, 0.75)] },
+        // hero: Grow's colour mix, shifted with the knot (white before it, pink in it, orange after)
+        : [new THREE.Vector4(HERO_KNOT - 0.4, 0.95, 1.0, 1.0), new THREE.Vector4(HERO_KNOT + 0.3, 1.2, 0.85, 0.85), new THREE.Vector4(HERO_KNOT + 1.0, 0.75, 1.2, 0.75)] },
       // C: direction, colours reversed (talk: the orange ribbon enters from the right)
       uC: { value: talk
         ? [new THREE.Vector4(1, 0, 0, 0), new THREE.Vector4(-1, 1, 0, 0), new THREE.Vector4(1, 0, 0, 0)]
         : [new THREE.Vector4(1, 0, 0, 0), new THREE.Vector4(1, 0, 0, 0), new THREE.Vector4(1, 0, 0, 0)] },
-      uRise: { value: grow ? 0.16 : 0 },
+      uRise: { value: grow ? 0.16 : HERO ? HERO_RISE : 0 },
+      uKnot: { value: HERO ? HERO_KNOT : 0 },
       uGlow: { value: HERO ? HERO_GLOW : 1 },
-      uPinch: { value: grow ? 1 : talk ? TALK_PINCH : 0 },
+      uPinch: { value: grow ? 1 : talk ? TALK_PINCH : HERO_PINCH },
       uWhite: { value: new THREE.Color(COLORS.white) },
       uSilver: { value: new THREE.Color(COLORS.silver) },
       uOrange: { value: new THREE.Color(COLORS.signal) },
@@ -299,7 +309,7 @@ export function mountWaves(host: HTMLElement, { reduce, progress, variant = 'her
     composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }));
     composer.setPixelRatio(pr);
     composer.addPass(new RenderPass(scene, camera));
-    bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.45, 0.35, 0.08);
+    bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), HERO ? 0.7 : 0.45, HERO ? 0.42 : 0.35, 0.08);
     composer.addPass(bloom);
     composer.addPass(new OutputPass());
   }

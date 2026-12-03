@@ -1,8 +1,8 @@
 ---
 /**
- * Live particle-wave backdrop (src/scripts/waves.ts), in one of three arrangements:
- * hero (drifting ribbons), grow (a knot rising to the right) and footer (two ribbons meeting:
- * "Let's Talk"). Without WebGL it stays a flat charcoal panel.
+ * Live particle backdrop. The hero is the particle head with its ribbons (src/scripts/vision.ts);
+ * grow (a knot rising to the right) and footer (two ribbons meeting: "Let's Talk") are the
+ * particle waves (src/scripts/waves.ts). Without WebGL it stays a flat charcoal panel.
  */
 interface Props { variant?: 'hero' | 'footer' | 'grow'; class?: string }
 const { variant = 'hero', class: cls } = Astro.props;
@@ -11,6 +11,7 @@ const { variant = 'hero', class: cls } = Astro.props;
 
 <style>
   .glass { position: absolute; inset: 0; overflow: hidden; background: #0b0c10; }
+  .glass[data-glass='hero'] { background: #08090d; }
   .glass :global(canvas) { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.4s var(--ease); }
   .glass:global(.is-live) :global(canvas) { opacity: 1; }
 </style>
@@ -31,6 +32,11 @@ const { variant = 'hero', class: cls } = Astro.props;
     let started = false;
     const start = async () => {
       if (started) return; started = true;
+      if (variant === 'hero') {
+        const { mountVision, canWebGL } = await import('../scripts/vision');
+        if (canWebGL()) mountVision(host, { reduce, progress });
+        return;
+      }
       const { mountWaves, canWebGL } = await import('../scripts/waves');
       if (!canWebGL()) return;
       mountWaves(host, { reduce, progress, variant: variant === 'footer' ? 'talk' : variant });

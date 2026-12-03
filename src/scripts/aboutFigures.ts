@@ -2,12 +2,18 @@ import { gsap } from 'gsap';
 
 /**
  * About section figures, drawn in points (the same particle language as the hero waves):
- *  - Build: a globe of dots that gathers out of a scattered cloud as the section scrolls in.
- *  - Automate: a ring with bright packets running round it, and an inner ring turning the other
- *    way, like gears: work that runs on its own.
- *  - Market: ripples of dots broadcasting outward from the core.
- * Each keeps the white core and the orange dot that travels round it with the scroll, and the
- * connectors are dotted streams with light flowing along them toward the next figure.
+ * All three share one structure, so they read as a set: the same globe of dots turning slowly,
+ * the white core and the orange dot the scroll carries round it. What the globe does tells the
+ * headline:
+ *  - Build: the globe gathers out of a scattered cloud as the section scrolls in.
+ *  - Automate: the globe is a machine of latitude belts turning in alternate directions, carrying
+ *    their items like conveyors. A light runs each belt in turn and hands the work up to the next,
+ *    so a workflow completes itself, then starts again. Scrolling in lines the twisted belts up;
+ *    the pointer speeds the work up.
+ *  - Market: the globe grows from small to full size as the section scrolls in (scaling), and
+ *    waves of reach spread across it from the orange dot's side, lifting the dots as they pass.
+ *    The pointer strengthens the waves.
+ * The connectors are dotted streams with light flowing along them toward the next figure.
  *
  * The scroll behaviour is unchanged and still lives in About.astro: it scrubs each `[data-spin]`
  * rotation and each connector path's stroke-dashoffset. This only reads those values and draws.
@@ -46,13 +52,21 @@ export function mountAboutFigures(
     draw();
   };
 
-  // Build's globe: points on a sphere (Fibonacci spiral), each with a scattered starting place.
-  const N = 340;
+  // The globe: points on a sphere (Fibonacci spiral), each with a scattered starting place.
+  const N = 340, BANDS = 7;
   const sphere = Array.from({ length: N }, (_, i) => {
     const y = 1 - (2 * (i + 0.5)) / N, rr = Math.sqrt(1 - y * y), th = i * 2.39996;
     const a = Math.random() * Math.PI * 2, d = 1.4 + Math.random() * 1.4;
     return { x: Math.cos(th) * rr, y, z: Math.sin(th) * rr, sx: Math.cos(a) * d, sy: Math.sin(a) * d * 0.7, seed: Math.random() };
   });
+
+  // Automate's globe: the same sphere, but its dots laid out on latitude belts, so the belts read
+  // as the parts of a machine. Every fifth dot is an item the belt carries.
+  const belts: { lon: number; y: number; rr: number; band: number; item: boolean; seed: number }[] = [];
+  for (let b = 0; b < BANDS; b++) {
+    const y = -0.86 + (1.72 * b) / (BANDS - 1), rr = Math.sqrt(1 - y * y), n = Math.round(54 * rr);
+    for (let k = 0; k < n; k++) belts.push({ lon: (k / n) * Math.PI * 2, y, rr, band: b, item: k % 5 === 0, seed: Math.random() });
+  }
 
   // Dots are batched by colour and opacity level, then each batch is filled once.
   const LEVELS = 10;
@@ -85,7 +99,7 @@ export function mountAboutFigures(
   let px = -1e4, py = -1e4;
   const onMove = (e: PointerEvent) => { const b = canvas.getBoundingClientRect(); px = e.clientX - b.left - M; py = e.clientY - b.top - M; };
   window.addEventListener('pointermove', onMove, { passive: true });
-  const glow = figs.map(() => 0);
+  const glow: number[] = [];
 
   const t0 = performance.now();
   function draw() {
@@ -122,13 +136,14 @@ export function mountAboutFigures(
       const near = Math.hypot(px - cx, py - cy) < f.r * 1.25 ? 1 : 0;
       glow[i] = (glow[i] ?? 0) + (near - (glow[i] ?? 0)) * 0.08;
       const R = f.r * (1 + 0.03 * glow[i]);
+      // how far the scroll has brought the figure in (0..1), as Build's globe uses it
+      const built = reduce ? 1 : Math.min(1, Math.max(0, (spinDeg(i) - 20) / 140));
+      const e = built * built * (3 - 2 * built);
       const lift = 1 + 0.35 * glow[i];
       const rot = (spinDeg(i) * Math.PI) / 180;
 
       if (i % 3 === 0) {
         // Build: the globe gathers as the scroll turns it, then keeps turning slowly
-        const built = reduce ? 1 : Math.min(1, Math.max(0, (spinDeg(i) - 20) / 140));
-        const e = built * built * (3 - 2 * built);
         const ay = time * 0.25 + rot * 0.6, ax = 0.38;
         const cy1 = Math.cos(ay), sy1 = Math.sin(ay), cx1 = Math.cos(ax), sx1 = Math.sin(ax);
         for (const q of sphere) {
@@ -140,35 +155,58 @@ export function mountAboutFigures(
           dot(cx + gx * R * 0.9, cy + gy * R * 0.9, 0.8 + 1.1 * depth, (0.12 + 0.8 * depth * depth) * tw * lift * (0.4 + 0.6 * e));
         }
       } else if (i % 3 === 1) {
-        // Automate: packets running round the outer ring, an inner ring turning the other way
-        const n = 96;
-        for (let k = 0; k < n; k++) {
-          const a = (k / n) * Math.PI * 2;
+        // Automate: belts turning in alternate directions (twisted out of line until the scroll
+        // brings the figure in), and a light that runs each belt in turn, bottom to top, leaving
+        // the finished belts lit until the whole run is done.
+        const ay = time * 0.1 + rot * 0.6, ax = 0.38;
+        const cy1 = Math.cos(ay), sy1 = Math.sin(ay), cx1 = Math.cos(ax), sx1 = Math.sin(ax);
+        const TAU = Math.PI * 2;
+        const speed = 1 + 0.8 * glow[i];
+        const cycle = (time * 0.38 * speed) % (BANDS + 1.5); // a pause at the end, then again
+        const cur = Math.floor(cycle), f = cycle - cur;
+        const done = cur > BANDS - 1 ? Math.max(0, 1 - (cycle - BANDS) / 1.5) : 1;
+        for (const q of belts) {
+          const dir = q.band % 2 ? 1 : -1;
+          const spin = dir * time * 0.4 * speed + (1 - e) * (q.band - (BANDS - 1) / 2) * 1.1;
+          const lon = q.lon + spin;
+          const x0 = Math.cos(lon) * q.rr, z0 = Math.sin(lon) * q.rr;
+          const x = x0 * cy1 + z0 * sy1, zr = -x0 * sy1 + z0 * cy1;
+          const y = -q.y * cx1 - zr * sx1, z = -q.y * sx1 + zr * cx1;
+          const depth = (z + 1) / 2;
           let hot = 0;
-          for (let h = 0; h < 3; h++) {
-            const head = time * 0.9 + rot * 0.5 + (h * Math.PI * 2) / 3;
-            let d = (a - head) % (Math.PI * 2); if (d < 0) d += Math.PI * 2;
-            if (d > Math.PI * 2 - 0.5) hot = Math.max(hot, 1 - (Math.PI * 2 - d) / 0.5); // trail behind the head
+          if (q.band < cur) hot = 0.45 * done;
+          else if (q.band === cur) {
+            const d = f * TAU - q.lon; // how far behind the light this dot is, along its belt
+            hot = d >= 0 ? 0.45 + 0.55 * Math.max(0, 1 - d / 1.4) : 0;
           }
-          dot(cx + Math.cos(a) * R, cy + Math.sin(a) * R, 1.1 + 1.3 * hot, (0.22 + 0.78 * hot) * lift);
-        }
-        const m = 36, ri = R * 0.56;
-        for (let k = 0; k < m; k++) {
-          const a = (k / m) * Math.PI * 2 - time * 0.5 - rot * 0.3;
-          const tooth = k % 3 === 0;
-          dot(cx + Math.cos(a) * ri, cy + Math.sin(a) * ri, tooth ? 2 : 1, (tooth ? 0.75 : 0.3) * lift);
+          hot *= e;
+          const tw = 0.85 + 0.15 * Math.sin(time * 2 + q.seed * 30);
+          const a = (0.1 + 0.6 * depth * depth) * tw * lift * (0.4 + 0.6 * e) * (q.item ? 1.5 : 0.8);
+          dot(cx + x * R * 0.9, cy + y * R * 0.9, (q.item ? 1.5 : 0.8) + 0.9 * depth + 0.7 * hot,
+            Math.min(1, a + hot * (0.25 + 0.75 * depth)));
         }
       } else {
-        // Market: ripples broadcasting outward, inside a faint boundary
-        const nb = 72;
-        for (let k = 0; k < nb; k++) { const a = (k / nb) * Math.PI * 2 + rot * 0.2; dot(cx + Math.cos(a) * R, cy + Math.sin(a) * R, 1, 0.2 * lift); }
-        for (let w = 0; w < 4; w++) {
-          const ph = (((time * 0.32 + w / 4) % 1) + 1) % 1;
-          const rr = R * (0.18 + 0.82 * ph);
-          const n = Math.max(14, Math.round((Math.PI * 2 * rr) / 9));
-          const a0 = w * 0.7 + rot * 0.15;
-          const al = Math.pow(1 - ph, 1.4) * 0.95 * Math.min(1, ph * 6) * lift;
-          for (let k = 0; k < n; k++) { const a = a0 + (k / n) * Math.PI * 2; dot(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 1.3, al); }
+        // Market: the globe grows to full size as the scroll brings it in, and waves of reach spread
+        // over it from the side the orange dot is on: lifting the dots as they pass, orange where
+        // they start and white as they reach further.
+        const ay = time * 0.25 + rot * 0.6, ax = 0.38;
+        const cy1 = Math.cos(ay), sy1 = Math.sin(ay), cx1 = Math.cos(ax), sx1 = Math.sin(ax);
+        const oa = rot - Math.PI / 2;
+        const sl = Math.hypot(1, 0.6), sxv = Math.cos(oa) / sl, syv = Math.sin(oa) / sl, szv = 0.6 / sl;
+        const grow = 0.55 + 0.45 * e;
+        const amp = (0.75 + 0.25 * glow[i]) * e;
+        for (const q of sphere) {
+          const x0 = q.x * cy1 + q.z * sy1, zr = -q.x * sy1 + q.z * cy1;
+          const y = q.y * cx1 - zr * sx1, z = q.y * sx1 + zr * cx1;
+          const d = Math.acos(Math.max(-1, Math.min(1, x0 * sxv + y * syv + z * szv))); // distance from the source
+          const ph = d * 2.6 - time * 1.7 * (1 + 0.5 * glow[i]);
+          const crest = Math.pow(Math.max(0, Math.sin(ph)), 2) * (1 - 0.4 * d / Math.PI) * amp;
+          const k = grow * (1 + 0.2 * crest);
+          const depth = (z + 1) / 2;
+          const tw = 0.8 + 0.2 * Math.sin(time * 2 + q.seed * 30);
+          const a = (0.06 + 0.4 * depth * depth) * tw * lift * (0.4 + 0.6 * e);
+          const al = Math.min(1, a + crest * (0.35 + 0.65 * depth)), r = 0.8 + 0.9 * depth + 1.2 * crest;
+          dot(cx + x0 * R * 0.9 * k, cy + y * R * 0.9 * k, r, al, crest > 0.45 && d < 0.85);
         }
       }
       flush();
