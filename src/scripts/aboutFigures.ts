@@ -1,4 +1,5 @@
 import { gsap } from 'gsap';
+import { PALETTE, rgb } from '../styles/palette';
 
 /**
  * About section figures, drawn in points (the same particle language as the hero waves):
@@ -20,7 +21,7 @@ import { gsap } from 'gsap';
  */
 
 type Fig = { x: number; y: number; r: number };
-const WHITE = '255,255,255', ORANGE = '255,74,28';
+const WHITE = rgb(PALETTE.white), ORANGE = rgb(PALETTE.signal);
 
 export function mountAboutFigures(
   box: HTMLElement,
@@ -212,15 +213,15 @@ export function mountAboutFigures(
       flush();
 
       // core, as before: a white dot in a faint halo
-      ctx!.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx!.fillStyle = `rgba(${WHITE},0.08)`;
       ctx!.beginPath(); ctx!.arc(cx, cy, 20, 0, Math.PI * 2); ctx!.fill();
-      ctx!.fillStyle = '#ffffff';
+      ctx!.fillStyle = PALETTE.white;
       ctx!.beginPath(); ctx!.arc(cx, cy, 11, 0, Math.PI * 2); ctx!.fill();
       // the orange dot, carried round by the scroll (it starts at the top, like the old figure)
       const oa = rot - Math.PI / 2, ox = cx + Math.cos(oa) * R, oy = cy + Math.sin(oa) * R;
-      ctx!.fillStyle = 'rgba(255,74,28,0.25)';
+      ctx!.fillStyle = `rgba(${ORANGE},0.25)`;
       ctx!.beginPath(); ctx!.arc(ox, oy, 11, 0, Math.PI * 2); ctx!.fill();
-      ctx!.fillStyle = '#ff4a1c';
+      ctx!.fillStyle = PALETTE.signal;
       ctx!.beginPath(); ctx!.arc(ox, oy, 7, 0, Math.PI * 2); ctx!.fill();
     });
     flush();

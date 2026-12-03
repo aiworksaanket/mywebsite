@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PALETTE } from '../styles/palette';
 import type { MotionValue } from 'motion';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -28,14 +29,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 type Opts = { reduce: boolean; progress: MotionValue<number> };
 
-const COLORS = {
-  bg: '#08090d',
-  white: '#ffffff',
-  silver: '#d6d9df',
-  grey: '#9299a4',
-  signal: '#ff4a1c',
-  amber: '#ff8a32',
-};
+const COLORS = { bg: PALETTE.night, white: PALETTE.white, silver: PALETTE.silver, grey: PALETTE.steel, signal: PALETTE.signal, amber: PALETTE.amber };
 
 /* World units: 1 unit = 100 px of the 1938 x 811 reference artwork, origin at its centre. */
 const HEAD = {

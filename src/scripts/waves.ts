@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PALETTE } from '../styles/palette';
 import type { MotionValue } from 'motion';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -31,12 +32,8 @@ const TALK_PINCH = 0.55, TALK_LEAN = 0.3;
 // light is spread thinner; the extra glow and bloom bring that knot back up.
 const HERO_KNOT = -1.0, HERO_PINCH = 1, HERO_RISE = 0.08, HERO_GLOW = 1.55;
 
-const COLORS = {
-  bg: '#0b0c10',
-  white: '#f2f2f2',
-  silver: '#bfc3cc',
-  signal: '#ff4a1c',
-};
+// The same colours as the hero (src/styles/palette.ts), so every particle scene matches.
+const COLORS = { bg: PALETTE.night, white: PALETTE.white, silver: PALETTE.silver, signal: PALETTE.signal, amber: PALETTE.amber };
 
 function mulberry32(a: number) {
   return () => {
@@ -146,7 +143,7 @@ const RIBBON_VERT = /* glsl */ `
   uniform vec4 uA[3];
   uniform vec4 uB[3];
   uniform vec4 uC[3];    // x: direction (1 flows left to right, -1 right to left), y: 1 = colours reversed
-  uniform vec3 uWhite, uSilver, uOrange;
+  uniform vec3 uWhite, uSilver, uOrange, uAmber;
   attribute vec4 aRib;
   attribute vec3 aJit;
   varying vec3 vColor;
@@ -176,7 +173,11 @@ const RIBBON_VERT = /* glsl */ `
     float k = smoothstep(B.x - 1.2, B.x + 2.6, xl);
     if (C.y > 0.5) k = 1.0 - k;
     vec3 base = mix(uSilver, uWhite, smoothstep(0.2, 1.0, abs(v)));
-    vColor = mix(base, uOrange, k);
+    // warm side as in the hero: signal orange, warming toward amber at the bright edges
+    vec3 warm = mix(uOrange, uAmber, 0.2 * fract(seed * 7.1) + 0.25 * smoothstep(0.2, 1.0, abs(v)));
+    // white -> amber -> orange, as the hero does at the eye. A straight mix of white and the red-orange
+    // passes through salmon pink, which is what made these scenes look redder than the hero.
+    vColor = mix(mix(base, uAmber, smoothstep(0.0, 0.55, k)), warm, smoothstep(0.35, 1.0, k));
     float ends = smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.9, 1.0, u));
     float a = (0.12 + 0.75 * pow(abs(v), 6.0)) * ends * (0.8 + 0.6 * k) * B.w;
     a *= (0.7 + 0.3 * sin(t * 0.9 + seed * 40.0)) * (1.0 + f * 0.6) * uGain * 2.1 * uGlow;
@@ -296,6 +297,7 @@ export function mountWaves(host: HTMLElement, { reduce, progress, variant = 'her
       uWhite: { value: new THREE.Color(COLORS.white) },
       uSilver: { value: new THREE.Color(COLORS.silver) },
       uOrange: { value: new THREE.Color(COLORS.signal) },
+      uAmber: { value: new THREE.Color(COLORS.amber) },
     },
     transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending,
   });

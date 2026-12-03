@@ -8,8 +8,10 @@
  * off screen.
  */
 
-const INK = [17, 19, 24], GREY = [138, 142, 152], ORANGE = [255, 74, 28];
-const RING_GREY = '#d5d7dc';
+import { PALETTE, rgbArr } from '../styles/palette';
+
+const INK = rgbArr(PALETTE.charcoal), GREY = rgbArr(PALETTE.steel), ORANGE = rgbArr(PALETTE.signal);
+const RING_GREY = PALETTE.ring;
 
 // Same curve the old diagram used for its moves (cubic-bezier(0.65, 0, 0.35, 1)), close enough.
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -100,7 +102,7 @@ export function mountStepsWave(host: HTMLElement, steps: number) {
     const unit = Math.min(1, H / 294); // scale of the drawing (desktop height = 1)
 
     // faint baseline, as before
-    ctx!.fillStyle = '#e4e4df';
+    ctx!.fillStyle = PALETTE.line;
     ctx!.fillRect(0, Math.round(mid), W * Math.min(1, reveal * 1.15), 1);
 
     // Ribbon: strands across its width; each strand is a dotted line.
@@ -172,18 +174,18 @@ export function mountStepsWave(host: HTMLElement, steps: number) {
       ctx!.globalAlpha = 1 - near;
       ctx!.beginPath();
       if (state === 1) {
-        ctx!.fillStyle = '#ffffff'; ctx!.strokeStyle = RING_GREY; ctx!.lineWidth = 1.5;
+        ctx!.fillStyle = PALETTE.white; ctx!.strokeStyle = RING_GREY; ctx!.lineWidth = 1.5;
         ctx!.arc(0, 0, 7, 0, Math.PI * 2); ctx!.fill(); ctx!.stroke();
       } else {
         const r = 4 + 4 * near;
-        ctx!.fillStyle = near > 0.5 ? '#ff4a1c' : '#111318';
+        ctx!.fillStyle = near > 0.5 ? PALETTE.signal : PALETTE.charcoal;
         ctx!.arc(0, 0, r, 0, Math.PI * 2); ctx!.fill();
       }
       ctx!.restore();
       ctx!.globalAlpha = 1;
       // step number under the ribbon
       ctx!.globalAlpha = pop > 1 ? 1 : pop;
-      ctx!.fillStyle = state === 0 ? '#111318' : '#8a8a86';
+      ctx!.fillStyle = state === 0 ? PALETTE.charcoal : PALETTE.grey;
       ctx!.font = `${state === 0 ? 500 : 400} ${W < 700 ? 13 : 14}px ${font}`;
       ctx!.fillText(String(i + 1).padStart(2, '0'), x, H - 6);
       ctx!.globalAlpha = 1;

@@ -46,10 +46,19 @@ import { grow } from '../../data/site';
     const media = sec.querySelector('[data-grow-media]');
     const a = sec.querySelectorAll('[data-grow-a]');
     const b = sec.querySelectorAll('[data-grow-b]');
+    // "Make your" and "business grow" start at either edge and slide together into one line,
+    // centred, as the circle opens. Measured from layout (offsetLeft ignores the transforms).
+    const meet = () => {
+      const A = a[0] as HTMLElement, B = b[0] as HTMLElement;
+      if (window.innerWidth < 600) return [0, 0]; // stacked on phones: they're together already
+      const gap = 0.26 * parseFloat(getComputedStyle(A).fontSize);
+      const left = ((A.parentElement as HTMLElement).clientWidth - (A.offsetWidth + gap + B.offsetWidth)) / 2;
+      return [left - A.offsetLeft, left + A.offsetWidth + gap - B.offsetLeft];
+    };
     const tl = gsap.timeline({ defaults: { ease: 'none' } });
     tl.fromTo(media, { clipPath: 'circle(13% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)' }, 0)
-      .fromTo(a, { x: 0 }, { x: () => (window.innerWidth < 600 ? 0 : window.innerWidth * 0.12) }, 0)
-      .fromTo(b, { x: 0 }, { x: () => (window.innerWidth < 600 ? 0 : -window.innerWidth * 0.12) }, 0);
+      .fromTo(a, { x: 0 }, { x: () => meet()[0], ease: 'power1.inOut' }, 0)
+      .fromTo(b, { x: 0 }, { x: () => meet()[1], ease: 'power1.inOut' }, 0);
     ScrollTrigger.create({
       animation: tl, trigger: sec, start: 'top top', end: () => `+=${window.innerHeight * 1.2}`,
       pin: sec.querySelector('[data-grow-pin]'), scrub: 0.7, invalidateOnRefresh: true, anticipatePin: 1,

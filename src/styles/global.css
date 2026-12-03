@@ -28,6 +28,12 @@
   --ink: #0b0c0f;
   --line: #e4e4df;
   --signal: #ff4a1c;         /* signal red accent */
+  /* particle scenes: same values as src/styles/palette.ts */
+  --night: #08090d;
+  --silver: #d6d9df;
+  --steel: #9299a4;
+  --amber: #ff8a32;
+  --ring: #d5d7dc;
   --on-blue: #ffffff;
   --on-blue-2: #c9cbd1;
 
