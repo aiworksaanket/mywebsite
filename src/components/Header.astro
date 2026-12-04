@@ -48,9 +48,10 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
   .hdr-logo { text-decoration: none; }
   .logo-word { letter-spacing: -0.03em; }
   .hdr-in { position: relative; }
-  /* As in the reference, the links start on the page's centre line and the CTA sits at the right edge. */
-  .hdr-nav { position: absolute; left: 50%; }
-  .hdr-cta { margin-left: auto; }
+  /* The links and the CTA sit together at the right edge as one group; the gap before the CTA
+     matches the gap between the links. */
+  .hdr-nav { margin-left: auto; }
+  .hdr-cta { margin-left: calc(2.25rem - var(--s4)); }
   .hdr-nav ul { display: flex; gap: 2.25rem; }
   .hdr-nav a { color: var(--blue); text-decoration: none; font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; position: relative; }
   .hdr-nav a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform 0.5s var(--ease); }
