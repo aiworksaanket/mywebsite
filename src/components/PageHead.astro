@@ -12,9 +12,18 @@ const { before = '', brand = '', after = '', lead } = Astro.props;
       <div class="ph-slot" data-ph-fade><slot /></div>
     </div>
     <div class="ph-art" aria-hidden="true">
-      <span class="ph-ring"></span>
-      <span class="ph-spin" data-ph-spin><span class="ph-dot"></span></span>
-      <span class="ph-core"></span>
+      <!-- The O of the OVM mark: Build, Automate and Market as three arcs, the signal dot in the gap. -->
+      <svg viewBox="0 4.4 41.2 41.2" class="ph-mark" shape-rendering="geometricPrecision">
+        <g>
+          <animateTransform attributeName="transform" type="rotate" from="0 20.6 25" to="360 20.6 25" dur="18s" begin="indefinite" repeatCount="indefinite" data-ph-spin />
+          <path class="ph-arc" style="--i:0" d="M35.78 17.19A17.07 17.07 0 0 1 29.84 39.35" pathLength="1" />
+          <path class="ph-arc" style="--i:1" d="M19.78 42.05A17.07 17.07 0 0 1 3.55 25.82" pathLength="1" />
+          <path class="ph-arc" style="--i:2" d="M6.25 15.76A17.07 17.07 0 0 1 28.41 9.82" pathLength="1" />
+          <circle class="ph-sig" cx="32.67" cy="12.93" r="5.22">
+            <animate attributeName="r" values="0;5.9;5.22" keyTimes="0;0.65;1" calcMode="spline" keySplines="0.3 0 0.2 1;0.4 0 0.4 1" dur="0.6s" begin="indefinite" fill="freeze" data-ph-pop />
+          </circle>
+        </g>
+      </svg>
     </div>
   </div>
 </section>
@@ -26,12 +35,19 @@ const { before = '', brand = '', after = '', lead } = Astro.props;
   .ph-title { max-width: 20ch; }
   .ph-lead { max-width: 52ch; font-size: 1.05rem; }
   .ph-slot:empty { display: none; }
-  .ph-art { position: relative; width: clamp(120px, 14vw, 200px); aspect-ratio: 1; margin-bottom: var(--s2); }
-  .ph-ring { position: absolute; inset: 0; border-radius: 50%; border: 1px solid var(--blue-2); opacity: 0.5; }
-  .ph-core { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--blue); }
-  .ph-spin { position: absolute; inset: 0; animation: ph-spin 14s linear infinite; }
-  .ph-dot { position: absolute; left: 50%; top: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--signal); }
-  @keyframes ph-spin { to { transform: rotate(360deg); } }
+  /* The mark's box is the O itself: its right edge meets the content edge (the CTA above) and
+     its top meets the cap height of the headline's first line (Inter Tight at line-height 1.02
+     puts the cap top 0.146em below the line box). */
+  .ph-art { width: clamp(112px, 10vw, 148px); aspect-ratio: 1; align-self: start; margin-top: calc(var(--t-hero) * 0.146); }
+  .ph-mark { display: block; width: 100%; height: 100%; overflow: visible; }
+  .ph-arc { fill: none; stroke: var(--blue); stroke-width: 7.06; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+  .ph-sig { fill: var(--signal); }
+  /* Drawing is a paint change and the turn is SMIL (started from the script below), so the
+     mark is redrawn as vectors every frame instead of being turned as a blurry bitmap layer. */
+  @media (prefers-reduced-motion: no-preference) {
+    .ph-arc { stroke-dashoffset: 1; animation: ph-draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) forwards; animation-delay: calc(0.35s + var(--i) * 0.18s); }
+  }
+  @keyframes ph-draw { to { stroke-dashoffset: 0; } }
   @media (max-width: 760px) {
     .ph { padding-top: calc(var(--header-h) + var(--s5)); }
     .ph-in { grid-template-columns: 1fr; }
@@ -43,6 +59,13 @@ const { before = '', brand = '', after = '', lead } = Astro.props;
   import { gsap, reduceMotion, splitReveal, onRevealed } from '../scripts/motion';
   splitReveal('[data-ph-title]', { immediate: true });
   if (!reduceMotion()) {
+    const pop = document.querySelector<SVGAnimateElement>('[data-ph-pop]');
+    const spin = document.querySelector<SVGAnimateElement>('[data-ph-spin]');
+    if (pop && spin) {
+      pop.parentElement?.setAttribute('r', '0');
+      setTimeout(() => pop.beginElement(), 1250);
+      setTimeout(() => spin.beginElement(), 1600);
+    }
     const f = document.querySelectorAll('[data-ph-fade]');
     gsap.set(f, { y: 30, opacity: 0 });
     onRevealed(() => gsap.to(f, { y: 0, opacity: 1, duration: 0.9, ease: 'power3.out', stagger: 0.1, delay: 0.5, clearProps: 'transform,opacity' }));
