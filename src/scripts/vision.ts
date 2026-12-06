@@ -9,8 +9,9 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 /**
  * Hero: "human vision". A three-quarter head, turned right and looking slightly up, made only
  * of points. White particle ribbons enter from the left, gather into a bright pinch beside the
- * head, cross the temple into the eye, and leave to the right as orange ribbons. Two particle
- * nothing orbits the head: the ribbons are energy passing through it.
+ * head and cross the temple into the eye, where they end; from the eye one orange wave leaves to
+ * the right: many inputs, one vision. Nothing orbits the head: the ribbons are energy passing
+ * through it.
  *
  * The head is sampled from a neutral sculpted base mesh (Blender Foundation's Human Base Meshes,
  * CC0; exported by scripts/export-head.py, packed into public/models/head.bin by
@@ -495,7 +496,7 @@ const RIBBON_VERT = /* glsl */ `
     a *= 0.62 + 0.38 * fract(seed * 53.1);
     a *= 0.75 + 0.25 * sin(t * 1.1 + seed * 40.0);
     a *= 1.0 + 0.8 * K.y; // brighter where it runs through the eye
-    a *= 1.0 + 0.7 * k;   // the orange half glows hotter
+    a *= 1.0 + 0.7 * k * (1.0 - step(5.0, row)) + 0.15 * step(5.0, row); // orange glows hotter; the single wave stays even
     // where the strands cross in front of the face they thin out, so the face stays readable;
     // they only burn again as they reach the eye
     float overHead = (1.0 - smoothstep(1.3, 2.3, distance(wp.xy, uHeadC.xy))) * step(0.0, wp.z - uHeadC.z);
@@ -676,30 +677,36 @@ export async function mountVision(host: HTMLElement, { reduce, progress }: Opts)
     [2.3, 1.55 + dy * 0.5, 1.5, 0.12, 1.0, 0.02, 0.5, 0.0],
   ];
   const left = (pts: [number, number, number, number][]): CP[] => pts.map(([x, y, z, w], i) => [x, y, z, w, 0, i === pts.length - 1 ? 0.05 : 0.18, 0, i === 0 ? 0.5 : 0.0]);
-  const right = (pts: [number, number, number, number][]): CP[] => pts.map(([x, y, z, w], i) => [x, y, z, w, 1, 0.18, 0, i === pts.length - 1 ? 0.55 : 0.0]);
+  // White in: several ribbons from the left gather into the pinch and run into the eye, where
+  // they end. One vision out: a single orange wave leaves the eye and rolls away to the right.
+  const into = (pts: [number, number, number, number][], dy: number, dz: number): CP[] => [...left(pts), ...mid(dy, dz).slice(0, 4)];
   const paths: CP[][] = [
-    [...left([[-11, -0.4, -1, 0.9], [-7.6, 0.2, 0, 0.55], [-5.5, 1.25, 0.5, 0.42], [-3.6, 0.5, 1.0, 0.2]]), ...mid(0.15, 0.1),
-      ...right([[4.8, 2.15, 0.6, 0.42], [6.5, 1.3, 0.0, 0.5], [7.4, 1.8, 0, 0.55], [11, 2.3, 0, 0.8]])],
-    [...left([[-11, -2.5, -0.5, 1.0], [-7.6, -1.2, 0.3, 0.6], [-6.0, -1.9, 0.8, 0.45], [-4.0, -0.8, 1.2, 0.22]]), ...mid(-0.05, 0.2),
-      ...right([[4.0, 0.6, 0.6, 0.4], [5.8, 1.1, -0.3, 0.45], [7.5, 0.5, 0.2, 0.55], [11, 1.2, 0, 0.8]])],
-    [...left([[-11, -3.2, 0.5, 0.8], [-8, -2.6, 0, 0.6], [-5.5, -2.2, -0.4, 0.45], [-3.5, -0.9, 1.0, 0.2]]), ...mid(0.3, 0.0),
-      ...right([[4.3, 1.6, 0.4, 0.35], [5.8, -0.15, 0.2, 0.42], [8, 0.8, 0.0, 0.5], [11, 0.2, 0, 0.8]])],
-    [...left([[-11, 0.9, 0.3, 0.7], [-8.6, -0.6, 0.5, 0.5], [-6.5, -0.2, -0.5, 0.4], [-4.5, 0.3, 1.0, 0.2]]), ...mid(-0.2, 0.3),
-      ...right([[5.0, 2.7, 0.3, 0.4], [7.0, 2.3, 0.0, 0.5], [9, 2.9, 0.2, 0.6], [11, 2.6, 0, 0.8]])],
-    // fifth strand: low in from the left into the pinch, then through the eye with the others; its
-    // orange tail leaves the right as before
+    into([[-11, -0.4, -1, 0.9], [-7.6, 0.2, 0, 0.55], [-5.5, 1.25, 0.5, 0.42], [-3.6, 0.5, 1.0, 0.2]], 0.15, 0.1),
+    into([[-11, -2.5, -0.5, 1.0], [-7.6, -1.2, 0.3, 0.6], [-6.0, -1.9, 0.8, 0.45], [-4.0, -0.8, 1.2, 0.22]], -0.05, 0.2),
+    into([[-11, -3.2, 0.5, 0.8], [-8, -2.6, 0, 0.6], [-5.5, -2.2, -0.4, 0.45], [-3.5, -0.9, 1.0, 0.2]], 0.3, 0.0),
+    into([[-11, 0.9, 0.3, 0.7], [-8.6, -0.6, 0.5, 0.5], [-6.5, -0.2, -0.5, 0.4], [-4.5, 0.3, 1.0, 0.2]], -0.2, 0.3),
     [[-11, -1.4, -0.5, 0.8, 0, 0.18, 0, 0.5], [-7.5, -0.5, 0.2, 0.5, 0, 0.18, 0, 0], [-4.6, -0.9, 0.9, 0.3, 0, 0.12, 0, 0],
-      ...mid(0.05, 0.15).slice(0, 4), [2.4, 1.0, 1.0, 0.25, 1, 0.1, 0.3, 0],
-      [4.4, -0.2, -0.4, 0.4, 1, 0.18, 0, 0], [6.8, 0.6, 0, 0.5, 1, 0.18, 0, 0], [11, -0.4, 0, 0.8, 1, 0.18, 0, 0.55]],
+      ...mid(0.05, 0.15).slice(0, 4)],
+    // the one orange wave: born thin in the eye, it opens into a broad twisting ribbon that
+    // rolls away to the right in long, calm swells, rising a little as it goes
+    [[ex + 0.15, ey + 0.04, ez + 0.12, 0.03, 1, 0.0, 1.0, 0.0],
+      [2.2, 1.6, 1.45, 0.12, 1, 0.0, 0.6, 0.0],
+      [4.2, 2.3, 0.9, 0.4, 1, 0.06, 0.0, 0.0],
+      [6.8, 1.6, 0.3, 0.68, 1, 0.1, 0, 0.0],
+      [9.4, 2.45, -0.2, 0.86, 1, 0.12, 0, 0.1],
+      [12.4, 2.0, -0.5, 0.95, 1, 0.12, 0, 0.5]],
   ];
   const ribTex = bakeRibbons(paths);
   const rt = Math.sqrt(tier);
+  // the white ribbons stop at the eye, so they need fewer points; the orange wave gets the most,
+  // for a dense, crisp ribbon
   const ribGeo = buildRibbonPoints([
-    [Math.round(16 * rt), Math.round(2000 * rt), 1.0],
-    [Math.round(14 * rt), Math.round(1900 * rt), 0.85],
-    [Math.round(12 * rt), Math.round(1800 * rt), 1.15],
-    [Math.round(10 * rt), Math.round(1700 * rt), 0.95],
-    [Math.round(10 * rt), Math.round(1600 * rt), 0.9],
+    [Math.round(16 * rt), Math.round(1500 * rt), 1.0],
+    [Math.round(14 * rt), Math.round(1400 * rt), 0.85],
+    [Math.round(12 * rt), Math.round(1350 * rt), 1.15],
+    [Math.round(10 * rt), Math.round(1250 * rt), 0.95],
+    [Math.round(10 * rt), Math.round(1200 * rt), 0.9],
+    [Math.round(32 * rt), Math.round(2300 * rt), 0.8],
   ]);
   const ribMat = pointsMat(RIBBON_VERT, {
     uSize: { value: 11 },

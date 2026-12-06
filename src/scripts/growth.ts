@@ -7,19 +7,17 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 /**
- * "Make your business grow": a stream of particles reaches the Earth and lights up a network
- * across it. One business, growing into a connected, global one.
+ * "Make your business grow": the Earth in points, lighting up a network across it. One
+ * business, growing into a connected, global one.
  *
- *  - A particle stream flows in from the left, white turning orange (the site's white-to-orange),
- *    converging onto the Earth's edge and spraying where it lands.
  *  - The Earth is drawn in points: dense dots on the continents (Natural Earth's land, rasterised
  *    by scripts/build-land.mjs), a sparse scatter on the oceans, glowing city nodes joined by
- *    dotted arcs, and a bright rim. Its left side, where the stream lands, burns orange; its right
+ *    dotted arcs, and a bright rim. Its left side, where growth starts, burns orange; its right
  *    side is white. Its upper half rises from the bottom of the frame, like a planet's horizon.
  *  - Growth follows the scroll through the section (the circle opening): the network lights up
- *    outward from where the stream lands, behind a white-hot front, until the whole Earth is lit.
- * The pointer makes the points under it flare, and the Earth leans toward it. It turns slowly on
- * its axis. All motion runs in vertex shaders.
+ *    outward from its left flank, behind a white-hot front, until the whole Earth is lit.
+ * The pointer makes the points under it flare, and the Earth leans toward it. It spins on its
+ * axis like the real Earth. All motion runs in vertex shaders.
  */
 
 type Opts = { reduce: boolean };
@@ -27,12 +25,13 @@ type Opts = { reduce: boolean };
 const C = { bg: PALETTE.night, white: PALETTE.white, silver: PALETTE.silver, signal: PALETTE.signal, amber: PALETTE.amber };
 
 // World layout (the camera looks at the origin): the Earth's centre sits on the bottom edge of the
-// frame, so its upper half faces the viewer, its top just under the headline; the stream comes in
-// from the left and lands on its left flank.
+// frame, so its upper half faces the viewer, its top just under the headline; growth starts on its
+// left flank.
 const CENTER = new THREE.Vector3(0.45, -4.0, -1.2);
 const RADIUS = 3.95;
+/** How fast the Earth spins on its axis, in radians per second. */
+const SPIN = 0.09;
 const IMPACT_DIR = new THREE.Vector3(-0.78, 0.55, 0.3).normalize();
-const IMPACT = CENTER.clone().addScaledVector(IMPACT_DIR, RADIUS);
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 function rng(a: number) {
@@ -48,7 +47,7 @@ const v3 = (v: THREE.Vector3) => `vec3(${v.x.toFixed(4)}, ${v.y.toFixed(4)}, ${v
 /* ------------------------------------------------------------------ shaders */
 
 const COMMON = /* glsl */ `
-  uniform float uTime, uReach, uFlow, uPR, uSize, uGain, uStrength, uAspect;
+  uniform float uTime, uReach, uPR, uSize, uGain, uStrength, uAspect;
   uniform vec2 uMouse;
   uniform vec3 uWhite, uSilver, uOrange, uAmber;
   varying vec3 vColor;
@@ -79,7 +78,7 @@ const GLOBE_VERT = /* glsl */ `
     vec3 V = normalize(cameraPosition - wp);
     float facing = dot(n, V);
     float rim = pow(1.0 - abs(facing), 2.4);
-    // how far this point is from where the stream lands, 0..1 round the globe
+    // how far this point is from where growth starts, 0..1 round the globe
     float d = acos(clamp(dot(n, ${v3(IMPACT_DIR)}), -1.0, 1.0)) / 3.14159;
     float on = sm(d - 0.03, d + 0.005, uReach);
     float front = exp(-pow((uReach - d) / 0.045, 2.0)) * step(0.001, uReach) * step(uReach, 1.02);
@@ -88,7 +87,7 @@ const GLOBE_VERT = /* glsl */ `
     vec4 mv = viewMatrix * vec4(wp, 1.0);
     gl_Position = projectionMatrix * mv;
 
-    // orange on the side the stream lands on (left), white on the far side (right)
+    // orange on the side growth starts from (left), white on the far side (right)
     float warmSide = sm(0.45, -0.55, n.x);
     float hot = clamp(warmSide * (1.0 - 0.6 * front), 0.0, 1.0);
     vColor = heat(mix(uSilver, uWhite, 0.4 + 0.6 * max(rim, front)), hot, max(rim, front));
@@ -140,69 +139,6 @@ const RIM_VERT = /* glsl */ `
     vColor = heat(uWhite, sm(0.45, -0.55, n.x) * (1.0 - 0.6 * front), glow);
     float a = (0.2 + on * (1.5 + 1.5 * front)) * glow * (0.75 + 0.25 * sin(uTime * 1.5 + seed * 40.0)) * uGain;
     float size = uSize * (0.45 + 0.35 * fract(seed * 13.7)) * uPR / -mv.z;
-    if (size < 1.1) { a *= size / 1.1; size = 1.1; }
-    gl_PointSize = size;
-    vAlpha = a;
-  }
-`;
-
-// The stream: aS = along (0..1), across (-1..1), strand, seed.
-const STREAM_VERT = /* glsl */ `
-  ${COMMON}
-  attribute vec4 aS;
-  vec3 path(float u, float k) {
-    vec3 a = vec3(-8.5, 0.1 + 0.45 * k, 0.4);
-    vec3 b = ${v3(IMPACT)};
-    float e = u * u * (3.0 - 2.0 * u);
-    vec3 p = mix(a, b, vec3(u, e, e));
-    float fall = 1.0 - u;
-    p.y += (0.55 + 0.2 * k) * sin(u * 5.2 + 1.3 + k * 1.7 + uTime * 0.35) * fall;
-    p.z += 0.7 * sin(u * 3.1 + k * 2.1 - uTime * 0.25) * fall;
-    return p;
-  }
-  void main() {
-    float v = aS.y, k = aS.z, seed = aS.w;
-    float u = fract(aS.x + uTime * (0.045 + 0.01 * k));
-    vec3 p = path(u, k);
-    float w = 0.05 + 0.75 * pow(1.0 - u, 1.4);
-    float th = u * 14.0 + k * 2.0 + uTime * 0.5;
-    p += v * w * vec3(0.0, cos(th), sin(th));
-    // spray: a share of the particles scatter off the stream, more of them near where it lands
-    float spray = step(0.72, fract(seed * 7.7));
-    vec3 jit = vec3(sin(seed * 91.0), cos(seed * 57.0), sin(seed * 33.0));
-    p += spray * jit * (0.25 + 0.9 * sm(0.45, 1.0, u)) * (0.6 + 0.4 * sin(uTime * 0.7 + seed * 20.0));
-    float lift = near(p);
-    p += lift * 0.15 * jit;
-    vec4 mv = viewMatrix * vec4(p, 1.0);
-    gl_Position = projectionMatrix * mv;
-
-    float edge = abs(v);
-    vColor = heat(mix(uSilver, uWhite, 0.4 + 0.6 * edge), sm(0.4, 0.92, u), edge);
-    float shown = 1.0 - sm(uFlow - 0.04, uFlow, u);   // the stream reaches in as the section opens
-    float a = (0.9 + 2.0 * pow(edge, 4.0) + 1.5 * sm(0.85, 1.0, u)) * (1.0 - 0.4 * spray);
-    a *= sm(0.0, 0.12, u) * shown;
-    a *= 0.7 + 0.3 * sin(uTime * 1.3 + seed * 40.0);
-    a *= (1.0 + 1.2 * lift) * uGain;
-    float size = uSize * (0.45 + 0.5 * fract(seed * 13.7)) * (1.0 + 0.8 * spray * fract(seed * 3.3)) * uPR / -mv.z;
-    if (size < 1.1) { a *= size / 1.1; size = 1.1; }
-    gl_PointSize = size;
-    vAlpha = a;
-  }
-`;
-
-// Splash where the stream lands: particles thrown outward and fading. aS = direction, seed.
-const SPLASH_VERT = /* glsl */ `
-  ${COMMON}
-  attribute vec4 aS;
-  void main() {
-    float seed = aS.w;
-    float t = fract(seed * 3.7 + uTime * (0.22 + 0.15 * fract(seed * 9.1)));
-    vec3 p = ${v3(IMPACT)} + aS.xyz * (0.08 + 1.5 * pow(t, 0.8)) + vec3(0.0, 0.25 * t * t, 0.0);
-    vec4 mv = viewMatrix * vec4(p, 1.0);
-    gl_Position = projectionMatrix * mv;
-    vColor = heat(uWhite, 0.45 + 0.55 * t, 1.0 - t);
-    float a = (1.0 - t) * (1.0 - t) * 1.4 * sm(0.9, 0.99, uFlow) * uGain;
-    float size = uSize * (0.25 + 0.4 * fract(seed * 13.7)) * uPR / -mv.z;
     if (size < 1.1) { a *= size / 1.1; size = 1.1; }
     gl_PointSize = size;
     vAlpha = a;
@@ -294,34 +230,6 @@ function buildRim(n: number) {
   return g;
 }
 
-function buildStream(n: number) {
-  const r = rng(23);
-  const s: number[] = [];
-  for (let i = 0; i < n; i++) {
-    const v = r() < 0.3 ? (r() < 0.5 ? -1 : 1) * (0.8 + 0.2 * r()) : r() * 2 - 1; // edges denser, like the hero's ribbons
-    s.push(r(), v, Math.floor(r() * 3), r());
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
-  g.setAttribute('aS', new THREE.Float32BufferAttribute(s, 4));
-  return g;
-}
-
-function buildSplash(n: number) {
-  const r = rng(31);
-  const s: number[] = [];
-  const up = new THREE.Vector3(0, 0.35, 0.1);
-  for (let i = 0; i < n; i++) {
-    // thrown back out of the globe: away from it, mostly up and toward the viewer
-    const d = new THREE.Vector3(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1).normalize().multiplyScalar(0.55).add(IMPACT_DIR).add(up).normalize();
-    s.push(d.x, d.y, d.z, r());
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
-  g.setAttribute('aS', new THREE.Float32BufferAttribute(s, 4));
-  return g;
-}
-
 function buildDust(n: number) {
   const r = rng(41);
   const d: number[] = [];
@@ -354,7 +262,7 @@ export function mountGrowth(host: HTMLElement, { reduce }: Opts) {
   const tanHalf = Math.tan(THREE.MathUtils.degToRad(15));
 
   const shared = {
-    uTime: { value: 0 }, uReach: { value: 0 }, uFlow: { value: 0 }, uPR: { value: pr }, uGain: { value: 1 / Math.sqrt(tier) },
+    uTime: { value: 0 }, uReach: { value: 0 }, uPR: { value: pr }, uGain: { value: 1 / Math.sqrt(tier) },
     uStrength: { value: 0 }, uMouse: { value: new THREE.Vector2(0, 0) }, uAspect: { value: 1 },
     uWhite: { value: new THREE.Color(C.white) }, uSilver: { value: new THREE.Color(C.silver) },
     uOrange: { value: new THREE.Color(C.signal) }, uAmber: { value: new THREE.Color(C.amber) },
@@ -373,8 +281,6 @@ export function mountGrowth(host: HTMLElement, { reduce }: Opts) {
     [buildDust(Math.round(380 * tier)), mat(DUST_VERT, { uSize: { value: 20 } }), scene],
     [buildGlobe(Math.round(16000 * tier)), mat(GLOBE_VERT, { uSize: { value: 30 }, uCenter: { value: CENTER } }), globe],
     [buildRim(Math.round(2200 * tier)), mat(RIM_VERT, { uSize: { value: 30 }, uCenter: { value: CENTER }, uRadius: { value: RADIUS * 1.005 } }), scene],
-    [buildStream(Math.round(5200 * tier)), mat(STREAM_VERT, { uSize: { value: 30 } }), scene],
-    [buildSplash(Math.round(420 * Math.sqrt(tier))), mat(SPLASH_VERT, { uSize: { value: 30 } }), scene],
   ];
   const sizes = parts.map(([, m]) => m.uniforms.uSize.value as number);
   for (const [g, m, parent] of parts) { const pts = new THREE.Points(g, m); pts.frustumCulled = false; parent.add(pts); }
@@ -410,8 +316,7 @@ export function mountGrowth(host: HTMLElement, { reduce }: Opts) {
     render();
   };
 
-  // Growth follows the scroll through the section: the stream reaches in as the section comes
-  // up and lands as the circle starts to open; the network lights while it opens (the pin
+  // Growth follows the scroll through the section: the network lights while the circle opens (the pin
   // lasts 1.2 screens, from the section's top reaching the top of the screen).
   const section = host.closest<HTMLElement>('[data-grow]') ?? host;
   const progress = () => {
@@ -447,14 +352,12 @@ export function mountGrowth(host: HTMLElement, { reduce }: Opts) {
     p += (progress() - p) * (reduce ? 1 : damp(5));
     cur.x += (target.x - cur.x) * damp(8); cur.y += (target.y - cur.y) * damp(8); cur.s += (target.s - cur.s) * damp(3);
     shared.uTime.value = time;
-    shared.uFlow.value = smooth(0.0, 0.28, p) + 0.0001;
-    shared.uReach.value = 1.05 * smooth(0.3, 0.97, p);
+    shared.uReach.value = 1.05 * smooth(0.12, 0.92, p);
     shared.uMouse.value.set(cur.x, cur.y); shared.uStrength.value = cur.s;
 
-    // the Earth turns on its tilted axis, and leans a little toward the pointer
-    // (tipped so the visible half shows Africa and Europe rather than the South Atlantic,
-    // swaying slowly so land stays in view)
-    globe.rotation.set(-0.5 + cur.y * cur.s * 0.05, 4.36 + 0.45 * Math.sin(time * 0.06) + cur.x * cur.s * 0.1, 0, 'XYZ');
+    // the Earth spins on its tilted axis, west to east like the real one (one turn about every
+    // 70 s), starting on Africa and Europe, and leans a little toward the pointer
+    globe.rotation.set(-0.5 + cur.y * cur.s * 0.05, 4.36 + SPIN * time + cur.x * cur.s * 0.1, 0, 'XYZ');
     camera.position.set(look.x + cur.x * cur.s * 0.2, look.y + 0.35 + cur.y * cur.s * 0.15, dist);
     camera.lookAt(look);
     scene.updateMatrixWorld();
