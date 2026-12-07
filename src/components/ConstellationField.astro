@@ -1,0 +1,36 @@
+---
+/**
+ * ThreeUI <ConstellationField /> (src/scripts/threeui/constellationField.ts): a drifting particle
+ * constellation network over a deep night field, in the site's orange. Props as in ThreeUI's
+ * configured usage; the frame fills its parent, like the docs' .shader-frame.
+ */
+interface Props {
+  mode?: 'dark' | 'light' | 'auto';
+  speed?: number;
+  size?: number;
+  strokeWidth?: number;
+  length?: number;
+  density?: number;
+  opacity?: number;
+  hue?: number;
+  saturation?: number;
+  brightness?: number;
+  class?: string;
+}
+const { class: cls, ...props } = Astro.props;
+---
+<div class:list={['shader-frame', cls]} data-constellation={JSON.stringify(props)} aria-hidden="true"></div>
+
+<style>
+  .shader-frame { position: absolute; inset: 0; overflow: hidden; background: #070914; }
+</style>
+
+<script>
+  import { mountConstellationField } from '../scripts/threeui/constellationField';
+  document.querySelectorAll<HTMLElement>('[data-constellation]').forEach((host) => {
+    const props = JSON.parse(host.dataset.constellation || '{}');
+    // inside a link (the footer's Let's Talk) the link keeps the pointer and passes it in
+    const pointerArea = host.closest<HTMLElement>('a') ?? undefined;
+    mountConstellationField(host, { ...props, pointerArea });
+  });
+</script>

@@ -1,12 +1,23 @@
 ---
 import Logo from './Logo.astro';
-import Glass from './Glass.astro';
+import ConstellationField from './ConstellationField.astro';
 import { nav, site } from '../data/site';
 const year = new Date().getFullYear();
 ---
 <footer class="ftr">
   <a href="/contact" class="ftr-top" data-cursor="Contact us" aria-label="Let’s Talk: contact us">
-    <Glass variant="footer" />
+    <ConstellationField
+      mode="dark"
+      speed={1.00}
+      size={1.00}
+      strokeWidth={1.00}
+      length={1.00}
+      density={1.00}
+      opacity={1.00}
+      hue={0}
+      saturation={1.00}
+      brightness={1.00}
+    />
     <span class="ftr-big" aria-hidden="true" data-ftr-big>
       {Array.from('Let’s Talk').map((ch) => <span class="ftr-ch">{ch === ' ' ? ' ' : ch}</span>)}
     </span>
@@ -39,7 +50,7 @@ const year = new Date().getFullYear();
     position: relative; isolation: isolate; display: block; overflow: hidden; text-decoration: none;
     height: max(260px, 40vw);
   }
-  .ftr-top :global(.glass) { z-index: -1; }
+  .ftr-top :global(.shader-frame) { z-index: -1; }
   .ftr-big {
     /* The baseline sits exactly on the dark panel's bottom edge (the top of the white strip):
        flat letter bottoms (L, T, l, k) end on the edge with no gap, and only the rounded
