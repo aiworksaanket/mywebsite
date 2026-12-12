@@ -275,7 +275,16 @@ function siteDefinition(intro?: IntroShape, focus?: IntroFocus, relay = false): 
         .replace("ctx.fillStyle = '#E6C879';", `ctx.fillStyle = '${PALETTE.signal}';`)
         // the pull toward the pointer, 30% quicker than authored (0.005 a frame)
         .replace('node.x -= (node.x - pointer.x) * 0.005;', 'node.x -= (node.x - pointer.x) * 0.0065;')
-        .replace('node.y -= (node.y - pointer.y) * 0.005;', 'node.y -= (node.y - pointer.y) * 0.0065;');
+        .replace('node.y -= (node.y - pointer.y) * 0.005;', 'node.y -= (node.y - pointer.y) * 0.0065;')
+        // On a phone the authored numbers are a desktop screen's: 40 nodes linking 160px apart and a
+        // 220px pull turn a narrow column into a knot and a short panel into a solid mesh. There the
+        // node count follows the frame's area, the link reach the spacing between nodes, and the
+        // pull the frame's size, so a phone shows the same open network as a desktop.
+        .replace(/const MAX_NODES = window\.innerWidth < 768 \? (\d+) : (\d+);/,
+          (_, small, large) => `const MAX_NODES = window.__fit.small ? Math.min(${small}, window.__fit.nodes) : ${large};`)
+        .replace(/const LINK = (\d+);/, (_, link) => `const LINK = window.__fit.small ? Math.min(${link}, window.__fit.link) : ${link};`)
+        .replace('if(pd < 220) {', 'if(pd < window.__fit.reach) {')
+        .replace(/<\/head>/i, `${FIT_SCRIPT}</head>`);
       if (intro) {
         next = next
           .replace('const LINK = ', 'let LINK = ')
@@ -290,6 +299,13 @@ function siteDefinition(intro?: IntroShape, focus?: IntroFocus, relay = false): 
     },
   };
 }
+
+/** Sizes the field to its frame on phones (read by the patches in siteDefinition). */
+const FIT_SCRIPT = `<script>(function () {
+  var w = innerWidth, h = innerHeight, small = w < 768;
+  var n = Math.max(18, Math.min(40, Math.round(40 * w * h / (390 * 844))));
+  window.__fit = { small: small, nodes: n, link: Math.round(1.3 * Math.sqrt(w * h / n)), reach: small ? Math.round(Math.min(220, 0.45 * Math.min(w, h))) : 220 };
+})();</script>`;
 
 /* ---- the component: NeuformBatchEffect without React ---- */
 
@@ -396,19 +412,39 @@ export function mountConstellationField(host: HTMLElement, props: ConstellationF
   return () => { unrelay?.(); iframe.remove(); };
 }
 
-/** Passes the pointer over `area` into the frame, in the frame's own coordinates. */
+/**
+ * Passes the pointer over `area` into the frame, in the frame's own coordinates, while it is over
+ * the frame. Touch counts too: the nodes gather toward a finger as it touches or scrolls the page,
+ * and ease back a moment after it lifts (the field itself only listens for a mouse).
+ */
 function relayPointer(iframe: HTMLIFrameElement, area: HTMLElement) {
   iframe.style.pointerEvents = 'none';
+  let lift = 0;
   const send = (x: number, y: number) => iframe.contentWindow?.postMessage({ type: 'site-pointer', x, y }, '*');
-  const onMove = (e: PointerEvent) => {
+  const away = () => send(-1000, -1000);
+  const at = (cx: number, cy: number) => {
+    clearTimeout(lift);
     const r = iframe.getBoundingClientRect();
-    send((e.clientX - r.left) * (iframe.offsetWidth / (r.width || 1)), (e.clientY - r.top) * (iframe.offsetHeight / (r.height || 1)));
+    if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) { away(); return; }
+    send((cx - r.left) * (iframe.offsetWidth / (r.width || 1)), (cy - r.top) * (iframe.offsetHeight / (r.height || 1)));
   };
-  const onLeave = () => send(-1000, -1000);
+  const onMove = (e: PointerEvent) => { if (e.pointerType === 'mouse') at(e.clientX, e.clientY); };
+  const onLeave = (e: PointerEvent) => { if (e.pointerType === 'mouse') away(); };
+  const onTouch = (e: TouchEvent) => { const t = e.touches[0]; if (t) at(t.clientX, t.clientY); };
+  const onLift = () => { clearTimeout(lift); lift = window.setTimeout(away, 900); };
   area.addEventListener('pointermove', onMove, { passive: true });
   area.addEventListener('pointerleave', onLeave);
+  area.addEventListener('touchstart', onTouch, { passive: true });
+  area.addEventListener('touchmove', onTouch, { passive: true });
+  area.addEventListener('touchend', onLift);
+  area.addEventListener('touchcancel', onLift);
   return () => {
+    clearTimeout(lift);
     area.removeEventListener('pointermove', onMove);
     area.removeEventListener('pointerleave', onLeave);
+    area.removeEventListener('touchstart', onTouch);
+    area.removeEventListener('touchmove', onTouch);
+    area.removeEventListener('touchend', onLift);
+    area.removeEventListener('touchcancel', onLift);
   };
 }

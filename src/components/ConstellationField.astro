@@ -29,8 +29,9 @@ const { class: cls, ...props } = Astro.props;
   import { mountConstellationField } from '../scripts/threeui/constellationField';
   document.querySelectorAll<HTMLElement>('[data-constellation]').forEach((host) => {
     const props = JSON.parse(host.dataset.constellation || '{}');
-    // inside a link (the footer's Let's Talk) the link keeps the pointer and passes it in
-    const pointerArea = host.closest<HTMLElement>('a') ?? undefined;
+    // the page keeps the pointer (so links, the site cursor and touch scrolling work as usual) and
+    // passes it in to the field
+    const pointerArea = host.closest<HTMLElement>('a, section, footer') ?? host;
     mountConstellationField(host, { ...props, pointerArea });
   });
 </script>
