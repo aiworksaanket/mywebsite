@@ -8,7 +8,7 @@ import Cursor from '../components/Cursor.astro';
 interface Props { title?: string; description?: string; }
 const {
   title = 'OneVisionMinds: build, automate and market your digital products',
-  description = 'OneVisionMinds helps agencies and businesses build websites and apps, automate manual work and market their digital products.',
+  description = 'OneVisionMinds helps businesses build websites and apps, automate manual work and market what they sell.',
 } = Astro.props;
 const fullTitle = title.startsWith('OneVisionMinds') ? title : `${title} · OneVisionMinds`;
 // Matches the site's own links (no trailing slash). The 404 page gets no canonical and asks not to be indexed.

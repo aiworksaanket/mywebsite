@@ -5,8 +5,8 @@ import Steps from '../components/home/Steps.astro';
 import Faq from '../components/Faq.astro';
 import { services } from '../data/site';
 ---
-<Base title="Services" description="Websites, apps, business automation and marketing: everything OneVisionMinds builds, automates and markets for agencies and businesses.">
-  <PageHead before="Everything we" brand="build, automate and market" after="for you" lead="Bring us one service or all four. Each works on its own, and together they take a product from first idea to steady growth.">
+<Base title="Services" description="Websites, apps, business automation and marketing: everything OneVisionMinds builds, automates and markets for your business.">
+  <PageHead before="Everything we" brand="build, automate and market" after="for you" lead="Four services that work on their own or together, taking a business from its first idea to steady growth.">
     <nav class="jump" aria-label="Services on this page">
       {services.map((s) => <a href={`#${s.id}`} class="pill pill--ghost jump-link">{s.title}</a>)}
     </nav>
@@ -18,11 +18,17 @@ import { services } from '../data/site';
         <article class="sv-item" id={s.id}>
           <div class="sv-main">
             <h2 class="t-l blue">{s.title}</h2>
-            <p class="p">{s.text}</p>
+            <p class="p sv-detail">{s.detail}</p>
+            <p class="sv-fit">{s.fit}</p>
             <a href="/contact" class="pill sv-cta">Let’s Talk</a>
           </div>
           <ul class="sv-points">
-            {s.points.map((pt) => <li>{pt}</li>)}
+            {s.points.map((pt) => (
+              <li>
+                <span class="sv-pt">{pt.title}</span>
+                <span class="sv-pt-text">{pt.text}</span>
+              </li>
+            ))}
           </ul>
         </article>
       ))}
@@ -43,11 +49,15 @@ import { services } from '../data/site';
   }
   .sv-main { display: grid; gap: var(--s3); justify-items: start; }
   .sv-main h2 { max-width: 14ch; }
+  .sv-detail { max-width: 52ch; }
+  .sv-fit { max-width: 52ch; color: var(--ink); padding-left: 0.9rem; border-left: 2px solid var(--signal); }
   .sv-cta { margin-top: var(--s1); }
   .sv-points { display: grid; gap: 0; padding-top: 0.6rem; }
-  .sv-points li { display: flex; align-items: center; gap: 0.8rem; padding-block: 0.9rem; border-top: 1px solid var(--line); color: var(--ink); }
+  .sv-points li { display: grid; grid-template-columns: 6px 1fr; column-gap: 0.8rem; row-gap: 0.25rem; align-items: baseline; padding-block: 1rem; border-top: 1px solid var(--line); color: var(--ink); }
+  .sv-pt { grid-column: 2; font-weight: 500; }
+  .sv-pt-text { grid-column: 2; color: var(--text); font-size: var(--t-small); line-height: 1.5; }
   .sv-points li:last-child { border-bottom: 1px solid var(--line); }
-  .sv-points li::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--signal); flex: none; }
+  .sv-points li::before { content: ''; grid-column: 1; grid-row: 1; align-self: center; width: 6px; height: 6px; border-radius: 50%; background: var(--signal); }
   @media (max-width: 860px) {
     .sv-item { grid-template-columns: 1fr; gap: var(--s3); }
   }

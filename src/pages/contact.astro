@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { services, site } from '../data/site';
+import { services, site, briefTips } from '../data/site';
 ---
 <Base title="Contact us" description="Tell OneVisionMinds what you need built, automated or marketed. We reply with questions and a plan.">
   <section class="ct bg-white">
@@ -13,6 +13,11 @@ import { services, site } from '../data/site';
           <li><span>02</span>We come back with questions</li>
           <li><span>03</span>We agree a plan and get started</li>
         </ol>
+        <div class="ct-tips">
+          <h2 class="ct-tips-title">What to include in your brief</h2>
+          <ul>{briefTips.map((t) => <li>{t}</li>)}</ul>
+          <p class="ct-tips-note">Not sure about some of it? Send what you have. We’ll work out the rest together.</p>
+        </div>
         {(site.email || site.phone || site.address) && (
           <div class="ct-direct">
             {site.phone && <a href={`tel:${site.phone.replace(/\s/g, '')}`}>{site.phone}</a>}
@@ -34,11 +39,11 @@ import { services, site } from '../data/site';
         </fieldset>
 
         <fieldset>
-          <legend class="f-label">How should we work?</legend>
+          <legend class="f-label">Where are you starting from?</legend>
           <div class="f-radios">
-            <label><input type="radio" name="mode" value="white-label" checked /> <span>White-label, under our brand</span></label>
-            <label><input type="radio" name="mode" value="alongside" /> <span>Alongside our team</span></label>
-            <label><input type="radio" name="mode" value="direct" /> <span>We’re a business, working with you directly</span></label>
+            <label><input type="radio" name="mode" value="new" checked /> <span>Starting something new</span></label>
+            <label><input type="radio" name="mode" value="improve" /> <span>Improving what we already have</span></label>
+            <label><input type="radio" name="mode" value="unsure" /> <span>Not sure yet, let’s talk it through</span></label>
           </div>
         </fieldset>
 
@@ -49,7 +54,7 @@ import { services, site } from '../data/site';
             <p class="f-err" data-err="name" hidden>Tell us who to reply to.</p>
           </div>
           <div class="f-field">
-            <label for="f-company" class="f-label">Agency or company</label>
+            <label for="f-company" class="f-label">Company or business</label>
             <input id="f-company" name="company" autocomplete="organization" />
           </div>
         </div>
@@ -60,7 +65,7 @@ import { services, site } from '../data/site';
         </div>
         <div class="f-field">
           <label for="f-brief" class="f-label">Your brief</label>
-          <textarea id="f-brief" name="brief" rows="6" required placeholder="What you need, who it’s for, the deadline, and anything already in place."></textarea>
+          <textarea id="f-brief" name="brief" rows="6" required placeholder="A few lines is enough. For example: a new website with online booking, ready before our busy season."></textarea>
           <p class="f-err" data-err="brief" hidden>Add a line or two about the project.</p>
         </div>
 
@@ -82,6 +87,12 @@ import { services, site } from '../data/site';
   .ct-steps li:last-child { border-bottom: 1px solid var(--line); }
   .ct-steps span { color: var(--signal); font-variant-numeric: tabular-nums; font-size: var(--t-small); padding-top: 0.15em; }
   .ct-direct { display: grid; gap: 0.5rem; color: var(--blue); }
+  .ct-tips { display: grid; gap: var(--s2); }
+  .ct-tips-title { font-size: var(--t-body); font-weight: 500; color: var(--blue); }
+  .ct-tips ul { display: grid; gap: 0.45rem; }
+  .ct-tips li { display: flex; gap: 0.7rem; align-items: baseline; color: var(--text); }
+  .ct-tips li::before { content: ''; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--signal); transform: translateY(-0.15em); }
+  .ct-tips-note { color: var(--text); font-size: var(--t-small); }
 
   .form { display: grid; gap: var(--s4); padding: clamp(1.5rem, 1rem + 2vw, 3rem); border: 1px solid var(--line); }
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
@@ -165,7 +176,7 @@ import { services, site } from '../data/site';
           company && `Company: ${company}`,
           `Email: ${email.value.trim()}`,
           `Services: ${chosen.join(', ')}`,
-          mode && `How we'd work: ${mode}`,
+          mode && `Starting from: ${mode}`,
         ].filter(Boolean);
         const body = `${details.join('\n')}\n\n${brief.value.trim()}`;
         location.href = `mailto:${to}?subject=${encodeURIComponent(`New brief from ${name.value.trim()}`)}&body=${encodeURIComponent(body)}`;

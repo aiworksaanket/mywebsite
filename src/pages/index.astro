@@ -5,6 +5,7 @@ import About from '../components/home/About.astro';
 import Services from '../components/home/Services.astro';
 import Industries from '../components/home/Industries.astro';
 import Steps from '../components/home/Steps.astro';
+import Why from '../components/home/Why.astro';
 import Stat from '../components/home/Stat.astro';
 import Grow from '../components/home/Grow.astro';
 import Clients from '../components/home/Clients.astro';
@@ -20,6 +21,7 @@ const hasRealReviews = reviews.some((r) => !r.sample);
   <Services />
   <Industries />
   <Steps />
+  <Why />
   <Stat />
   <Grow />
   {hasRealCases && <Clients />}

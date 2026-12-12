@@ -1,0 +1,41 @@
+---
+import { why } from '../../data/site';
+---
+<section class="why" aria-labelledby="why-title">
+  <div class="wrap why-in">
+    <div class="why-side">
+      <h2 id="why-title" class="t-l blue why-title" data-why-reveal>{why.title}</h2>
+      <p class="p why-text" data-why-reveal>{why.text}</p>
+      <a href="/contact" class="pill why-cta" data-why-reveal>Let’s Talk</a>
+    </div>
+    <ul class="why-list">
+      {why.items.map((it, i) => (
+        <li data-why-reveal>
+          <span class="why-n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+          <h3 class="t-m blue">{it.title}</h3>
+          <p class="p">{it.text}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .why { background: var(--paper); padding-block: var(--s6); }
+  .why-in { display: grid; grid-template-columns: 1fr 1.4fr; gap: var(--s5); }
+  .why-side { display: grid; gap: var(--s3); align-content: start; justify-items: start; }
+  .why-title { max-width: 13ch; }
+  .why-text { max-width: 40ch; }
+  .why-cta { margin-top: var(--s1); }
+  .why-list { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); }
+  .why-list li { display: grid; gap: var(--s2); align-content: start; padding-top: var(--s3); border-top: 1px solid var(--line); }
+  .why-n { color: var(--signal); font-size: var(--t-small); font-variant-numeric: tabular-nums; }
+  @media (max-width: 860px) {
+    .why-in, .why-list { grid-template-columns: 1fr; }
+  }
+</style>
+
+<script>
+  import { reveal } from '../../scripts/motion';
+  reveal('[data-why-reveal]');
+</script>
