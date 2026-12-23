@@ -32,9 +32,8 @@ const { overlap = true, cta = true } = Astro.props;
 
 <style>
   .about { position: relative; z-index: 2; padding-block: var(--s6); overflow: hidden; }
-  /* Slides up over the hero band, starting a little before the band is fully in view, so the
-     black under the particle waves stays short. */
-  .about.is-overlap { margin-top: -130svh; }
+  /* Slides up over the hero, which holds still for one screen (see .top in Hero.astro). */
+  .about.is-overlap { margin-top: -100svh; }
   /* Reference: a 24px lead set in the right half of the page. */
   .about-intro { max-width: 22em; margin-left: 50%; color: var(--white); line-height: 1.3; }
   .about-points { position: relative; margin-top: var(--s6); display: grid; gap: clamp(3rem, 2rem + 6vw, 8rem); }
@@ -71,7 +70,6 @@ const { overlap = true, cta = true } = Astro.props;
     .about-lines { display: none; }
     .about-fig { display: none; }
     .about-points { gap: var(--s5); margin-top: var(--s5); }
-    .about.is-overlap { margin-top: -145svh; }
   }
 </style>
 

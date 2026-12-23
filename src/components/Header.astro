@@ -1,9 +1,10 @@
 ---
 import Logo from './Logo.astro';
-import { nav, site } from '../data/site';
+import { nav, site, darkHero } from '../data/site';
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const dark = darkHero && path === '/';
 ---
-<header class="hdr" data-hdr>
+<header class:list={['hdr', { 'is-dark': dark }]} data-hdr data-dark-top={dark ? '' : undefined}>
   <div class="wrap hdr-in">
     <a href="/" class="hdr-logo" aria-label="OneVisionMinds home"><Logo /></a>
     <nav class="hdr-nav" aria-label="Main">
@@ -43,6 +44,11 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
        64px bar. (A fixed header is already on its own layer, so the slide stays smooth.) */
   }
   .hdr.is-solid { background: rgb(255 255 255 / 0.96); box-shadow: 0 1px 0 var(--line); }
+  /* Over the home page's dark first screen: light text, and a dark bar once it needs one. */
+  .hdr.is-dark .hdr-logo :global(.logo), .hdr.is-dark .hdr-nav a, .hdr.is-dark .hdr-menu { color: var(--white); }
+  .hdr.is-dark.is-solid { background: color-mix(in srgb, var(--hero-ground) 94%, transparent); box-shadow: 0 1px 0 rgb(255 255 255 / 0.08); }
+  .hdr.is-dark .hdr-cta { --pill-bg: var(--white); --pill-fg: var(--blue); --pill-dot: var(--blue); --pill-border: var(--white); --pill-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 12'%3E%3Cpath d='M1 6h13M9 1l5 5-5 5' fill='none' stroke='%23ffffff' stroke-width='1.6'/%3E%3C/svg%3E"); }
+  .hdr.is-dark .hdr-menu { --pill-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 12'%3E%3Cpath d='M1 6h13M9 1l5 5-5 5' fill='none' stroke='%23111318' stroke-width='1.6'/%3E%3C/svg%3E"); }
   .hdr.is-hidden { transform: translateY(-100%); }
   .hdr-in { height: 100%; display: flex; align-items: center; gap: var(--s4); }
   .hdr-logo { display: flex; text-decoration: none; }
@@ -66,7 +72,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
   .menu-foot { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
   .hdr.menu-open .hdr-logo :global(.logo) { color: var(--white); }
   .hdr.menu-open .hdr-menu { color: var(--white); }
-  .hdr.menu-open { background: transparent; box-shadow: none; }
+  .hdr.menu-open, .hdr.menu-open.is-dark { background: transparent; box-shadow: none; }
 
   @media (max-width: 900px) {
     .hdr-nav, .hdr-cta { display: none; }
@@ -87,6 +93,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
   // direction: 12px down hides it, 60px up brings it back, tiny jitters do nothing. It runs
   // once per frame and only touches the DOM when the state actually changes.
   let last = window.scrollY, travel = 0, solid = false, hidden = false, raf = 0, quietUntil = 0;
+  const darkTop = 'darkTop' in hdr.dataset;
   const set = (s: boolean, h: boolean) => {
     if (s !== solid) { solid = s; hdr.classList.toggle('is-solid', s); }
     if (h !== hidden) { hidden = h; hdr.classList.toggle('is-hidden', h); }
@@ -97,6 +104,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
     const y = Math.min(Math.max(window.scrollY, 0), Math.max(max, 0)); // ignore iOS overscroll bounce
     const d = y - last;
     last = y;
+    if (darkTop) hdr.classList.toggle('is-dark', y < window.innerHeight - 40);
     if (isOpen()) return;
     // A resize (phone address bar, rotation) or a pinned section re-measuring can jump the
     // scroll position without the visitor scrolling; don't read that as a direction.

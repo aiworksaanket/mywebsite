@@ -1,67 +1,80 @@
 ---
-import Glass from '../Glass.astro';
 import { grow } from '../../data/site';
 ---
-<section class="grow bg-white" aria-label={`${grow.left} ${grow.right}`} data-grow>
+<section class="grow" aria-label={`${grow.left} ${grow.right}`} data-grow>
   <div class="grow-pin" data-grow-pin>
-    <!-- Blue words on white, outside the circle -->
-    <p class="grow-words grow-words--blue" aria-hidden="true">
-      <span data-grow-a>{grow.left}</span>
-      <span data-grow-b>{grow.right}</span>
-    </p>
-    <!-- The circle: glass plus a white copy of the words, both clipped by the same circle,
-         so each letter is white exactly where the circle covers it. -->
-    <div class="grow-media" data-grow-media>
-      <Glass variant="grow" />
-      <p class="grow-words grow-words--white" aria-hidden="true">
-        <span data-grow-a>{grow.left}</span>
-        <span data-grow-b>{grow.right}</span>
-      </p>
-    </div>
+    <!-- The second, white line is only for a dark globe (LOOK 'solid', or the plain disc without 3D): it is cut at the globe's edge. -->
+    <p class="grow-words" aria-hidden="true"><span data-grow-a>{grow.left}</span><span data-grow-b>{grow.right}</span></p>
+    <div class="grow-globe" data-grow-globe aria-hidden="true"></div>
+    <p class="grow-words grow-words--on" aria-hidden="true"><span data-grow-a>{grow.left}</span><span data-grow-b>{grow.right}</span></p>
   </div>
 </section>
 
 <style>
-  .grow { position: relative; z-index: 2; }
+  .grow { --r: min(43svh, 44vw); position: relative; z-index: 2; background: var(--sky); }
   .grow-pin { position: relative; height: 100svh; overflow: hidden; }
-  .grow-media { position: absolute; inset: 0; z-index: 1; clip-path: circle(75% at 50% 50%); }
+  .grow-globe, .grow-globe :global(canvas) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; pointer-events: none; }
+  /* Where 3D can't run, a plain disc stands in for the globe. */
+  .grow.is-flat .grow-globe::before { content: ''; position: absolute; inset: 0; background: var(--blue); clip-path: circle(var(--r) at 50% 50%); }
   .grow-words {
-    position: absolute; inset: 0; z-index: 1; margin: 0; padding-inline: var(--gutter);
-    display: flex; justify-content: space-between; align-items: center; gap: var(--s3);
-    font-size: var(--t-l); font-weight: 500; letter-spacing: -0.04em; line-height: 1;
-    pointer-events: none;
+    position: absolute; inset: 0; margin: 0; display: flex; justify-content: center; align-items: center; gap: 0.26em;
+    font-size: min(var(--t-l), 8.4svh); font-weight: 500; letter-spacing: -0.04em; line-height: 1; white-space: nowrap;
+    color: var(--blue); pointer-events: none;
   }
-  .grow-words--blue { z-index: 0; color: var(--blue); }
-  /* A soft dark halo keeps the white words crisp where the particle waves pass behind them. */
-  .grow-words--white { color: var(--white); text-shadow: 0 0 18px rgb(11 12 16 / 0.85), 0 0 4px rgb(11 12 16 / 0.6); }
-  @media (max-width: 600px) {
-    .grow-words { flex-direction: column; justify-content: center; gap: 0.15em; text-align: center; }
-  }
+  .grow-words--on { display: none; }
+  .grow.is-dark .grow-words--on, .grow.is-flat .grow-words--on { display: flex; color: var(--white); clip-path: circle(var(--r) at 50% 50%); }
+  @media (max-width: 700px) { .grow-words { flex-direction: column; gap: 0.12em; font-size: 10.4vw; } }
 </style>
 
 <script>
   import { gsap, ScrollTrigger, reduceMotion } from '../../scripts/motion';
+  /** 'points' draws the Earth in particles, like the hero mark; 'solid' is the black lacquer one. */
+  const LOOK: 'solid' | 'points' = 'points';
   const sec = document.querySelector<HTMLElement>('[data-grow]');
-  if (sec && !reduceMotion()) {
-    const media = sec.querySelector('[data-grow-media]');
-    const a = sec.querySelectorAll('[data-grow-a]');
-    const b = sec.querySelectorAll('[data-grow-b]');
-    // "Make your" and "business grow" start at either edge and slide together into one line,
-    // centred, as the circle opens. Measured from layout (offsetLeft ignores the transforms).
-    const meet = () => {
-      const A = a[0] as HTMLElement, B = b[0] as HTMLElement;
-      if (window.innerWidth < 600) return [0, 0]; // stacked on phones: they're together already
-      const gap = 0.26 * parseFloat(getComputedStyle(A).fontSize);
-      const left = ((A.parentElement as HTMLElement).clientWidth - (A.offsetWidth + gap + B.offsetWidth)) / 2;
-      return [left - A.offsetLeft, left + A.offsetWidth + gap - B.offsetLeft];
+  const holder = sec?.querySelector<HTMLElement>('[data-grow-globe]');
+  if (sec && holder) {
+    const reduce = reduceMotion();
+    const pin = sec.querySelector<HTMLElement>('[data-grow-pin]')!;
+    const a = [...sec.querySelectorAll<HTMLElement>('[data-grow-a]')], b = [...sec.querySelectorAll<HTMLElement>('[data-grow-b]')];
+    let scene: ReturnType<typeof import('../../scripts/earth3d').mountEarth> | undefined;
+    const at = { p: reduce ? 1 : 0 };
+    const paint = () => {
+      const w = pin.clientWidth, h = pin.clientHeight, small = window.innerWidth <= 700;
+      const full = small ? Math.min(w * 0.44, h * 0.4) : Math.min(h * 0.43, w * 0.4);
+      const e = at.p * at.p * (3 - 2 * at.p); // the globe grows gently from two thirds to full size
+      const r = full * (0.66 + 0.34 * e);
+      sec.style.setProperty('--r', `${r}px`);
+      // the words start out by the page's edges (above and below on phones) and close into one line
+      const out = 1 - Math.min(1, at.p / 0.72), k = out * out * (3 - 2 * out);
+      const gutter = parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.25 + w * 0.03;
+      const words: [number, number, number, number][] = [];
+      const move = (els: HTMLElement[], x: number, y: number) => els.forEach((el, i) => {
+        if (!i) words.push([el.offsetLeft + el.offsetWidth / 2 + x - w / 2, h / 2 - (el.offsetTop + el.offsetHeight / 2 + y), el.offsetWidth / 2, el.offsetHeight * 0.42]);
+        el.style.transform = `translate3d(${x}px, ${y}px, 0)`; });
+      if (small) { const far = full * 0.66 + a[0].offsetHeight * 0.95; move(a, 0, -k * far); move(b, 0, k * far); }
+      else { move(a, -k * (a[0].offsetLeft - gutter), 0); move(b, k * (w - gutter - b[0].offsetLeft - b[0].offsetWidth), 0); }
+      scene?.set(at.p, r, words);
     };
-    const tl = gsap.timeline({ defaults: { ease: 'none' } });
-    tl.fromTo(media, { clipPath: 'circle(13% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)' }, 0)
-      .fromTo(a, { x: 0 }, { x: () => meet()[0], ease: 'power1.inOut' }, 0)
-      .fromTo(b, { x: 0 }, { x: () => meet()[1], ease: 'power1.inOut' }, 0);
-    ScrollTrigger.create({
-      animation: tl, trigger: sec, start: 'top top', end: () => `+=${window.innerHeight * 1.2}`,
-      pin: sec.querySelector('[data-grow-pin]'), scrub: 0.7, invalidateOnRefresh: true, anticipatePin: 1,
-    });
+    if (!reduce) {
+      ScrollTrigger.create({
+        animation: gsap.timeline().to(at, { p: 1, ease: 'none', duration: 0.9, onUpdate: paint }).to({}, { duration: 0.1 }),
+        trigger: sec, start: 'top top', end: () => `+=${window.innerHeight * 1.5}`,
+        pin, scrub: 0.5, invalidateOnRefresh: true, anticipatePin: 1, onRefresh: paint,
+      });
+    }
+    paint();
+    document.fonts.ready.then(paint);
+    window.addEventListener('resize', paint, { passive: true });
+    const near = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      near.disconnect();
+      import('../../scripts/earth3d').then(({ mountEarth }) => {
+        scene = mountEarth(holder, { area: sec, reduce, look: LOOK });
+        paint();
+        new IntersectionObserver(([e]) => scene!.live(e.isIntersecting)).observe(sec);
+        if (LOOK === 'solid') sec.classList.add('is-dark');
+      }).catch(() => sec.classList.add('is-flat'));
+    }, { rootMargin: '900px 0px' });
+    near.observe(sec);
   }
 </script>

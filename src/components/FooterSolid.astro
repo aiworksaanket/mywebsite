@@ -1,0 +1,122 @@
+---
+// Another footer: "Let's Talk" as solid 3D letters (talk3d.ts). Not on the site now; to bring it back, import it in
+// src/layouts/Base.astro in place of Footer.astro.
+import Logo from './Logo.astro';
+import { nav, site } from '../data/site';
+const year = new Date().getFullYear();
+---
+<footer class="ftr">
+  <a href="/contact" class="ftr-top" data-cursor="Contact us" aria-label="Let’s Talk: contact us">
+    <span class="ftr-room" data-ftr-room aria-hidden="true"></span>
+    <span class="ftr-big" aria-hidden="true" data-ftr-big>
+      {Array.from('Let’s Talk').map((ch) => <span class="ftr-ch">{ch === ' ' ? ' ' : ch}</span>)}
+    </span>
+  </a>
+
+  <div class="wrap ftr-grid">
+    <nav aria-label="Footer">
+      <ul>
+        {[...nav, { label: 'Contact us', href: '/contact' }].map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+      </ul>
+    </nav>
+    <div class="ftr-contact">
+      {site.phone && <a href={`tel:${site.phone.replace(/\s/g, '')}`} class="ftr-phone">{site.phone}</a>}
+      {site.email && <a href={`mailto:${site.email}`}>{site.email}</a>}
+      {site.address && <p>{site.address}</p>}
+      {!site.phone && !site.email && <a href="/contact" class="ftr-phone">Send us a brief</a>}
+      <p class="ftr-name">OneVisionMinds</p>
+      {site.socials.length > 0 && <ul class="ftr-social">{site.socials.map((s) => <li><a href={s.href}>{s.label}</a></li>)}</ul>}
+    </div>
+  </div>
+  <div class="wrap ftr-base">
+    <a href="/" class="ftr-logo" aria-label="OneVisionMinds home"><Logo /></a>
+    <p>© {year} OneVisionMinds</p>
+  </div>
+</footer>
+
+<style>
+  .ftr { background: var(--white); color: var(--blue); position: relative; z-index: 2; }
+  .ftr-top {
+    position: relative; isolation: isolate; display: block; overflow: hidden; text-decoration: none;
+    height: max(220px, 40vw);
+    /* the last 2px are white, so no line of charcoal shows under the strip on part-pixel heights */
+    background: linear-gradient(var(--blue-2) calc(100% - 2px), var(--white) 0);
+  }
+  /* The words as solid letters (src/scripts/talk3d.ts). The live text below stays in the page: it
+     sets each letter's place and entrance, and shows wherever the 3D can't run. */
+  .ftr-room, .ftr-room :global(canvas) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; pointer-events: none; }
+  .ftr-room { clip-path: inset(0 0 2px); }
+  .ftr-top.is-solid .ftr-big { opacity: 0; }
+  .ftr-big {
+    /* The baseline sits exactly on the dark panel's bottom edge (the top of the white strip):
+       flat letter bottoms (L, T, l, k) end on the edge with no gap, and only the rounded
+       overshoot of e, s and a dips past it, as on the reference. At -0.2em the bottom tenth
+       of every letter, the foot of the L included, was hidden. */
+    position: absolute; left: 0; right: 0; bottom: -0.1035em; display: flex; justify-content: center;
+    font-size: 22.4vw; font-weight: 500; line-height: 1; letter-spacing: -0.04em; color: var(--white);
+    white-space: nowrap;
+  }
+  .ftr-ch { display: inline-block; }
+  /* A thin white strip along the panel's bottom edge, which the letters stand on. */
+  .ftr-top::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 0.035em; font-size: 22.4vw; background: var(--white); z-index: 1; }
+  .ftr-big { z-index: 0; }
+  .ftr-grid { display: flex; justify-content: space-between; gap: var(--s4); padding-block: var(--s5) var(--s4); flex-wrap: wrap; }
+  .ftr-grid ul { display: grid; gap: 0.5rem; }
+  .ftr-grid a { text-decoration: none; color: var(--blue); font-size: var(--t-s); letter-spacing: -0.015em; }
+  .ftr-grid a:hover { text-decoration: underline; }
+  /* Touch screens: same look, taller hit area (links were ~22px tall). */
+  @media (pointer: coarse) {
+    .ftr-grid ul { gap: 0; }
+    .ftr-grid ul a, .ftr-contact a { display: inline-flex; align-items: center; min-height: 44px; }
+  }
+  .ftr-contact { display: grid; gap: 0.5rem; justify-items: end; text-align: right; color: var(--text); }
+  .ftr-phone { font-size: var(--t-m) !important; }
+  .ftr-name { font-size: var(--t-small); }
+  .ftr-base { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); padding-block: var(--s3) var(--s4); border-top: 1px solid var(--line); color: var(--text); font-size: var(--t-small); }
+  .ftr-logo { text-decoration: none; }
+  @media (max-width: 760px) {
+    .ftr-grid { flex-direction: column; gap: var(--s4); }
+    .ftr-contact { justify-items: start; text-align: left; padding-top: var(--s4); border-top: 1px solid var(--line); width: 100%; }
+    .ftr-base { flex-direction: column-reverse; align-items: flex-start; }
+  }
+</style>
+
+<script>
+  import { gsap, reduceMotion } from '../scripts/motion';
+  const chars = [...document.querySelectorAll<HTMLElement>('[data-ftr-big] .ftr-ch')];
+  const reduce = reduceMotion();
+  const room = document.querySelector<HTMLElement>('[data-ftr-room]');
+  const area = room?.closest<HTMLElement>('.ftr-top');
+
+  // Declared before the tween: on a reload near the bottom its onEnter runs while it is being made.
+  let entered = reduce, scene: ReturnType<typeof import('../scripts/talk3d').mountTalk> | undefined;
+  const begin = () => {
+    entered = true;
+    if (!scene || !area) return;
+    scene.start();
+    area.classList.add('is-solid');
+  };
+
+  if (chars.length && !reduce) {
+    gsap.set(chars, { yPercent: 110 });
+    gsap.to(chars, {
+      yPercent: 0, duration: 1.2, ease: 'power3.out', stagger: 0.05,
+      scrollTrigger: { trigger: '[data-ftr-big]', start: 'top bottom-=10%', once: true, onEnter: begin },
+    });
+  }
+
+  // The solid letters load as the footer comes near and follow the live letters' own entrance.
+  // Without WebGL the white text simply stays on the charcoal panel.
+  if (room && area) {
+    const near = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      near.disconnect();
+      Promise.all([import('../scripts/talk3d'), document.fonts.ready]).then(([{ mountTalk }]) => {
+        scene = mountTalk(room, { chars, area, reduce, drop: (i) => (reduce ? 0 : Number(gsap.getProperty(chars[i], 'yPercent')) / 100) });
+        new IntersectionObserver(([e]) => scene!.live(e.isIntersecting)).observe(area);
+        if (entered) begin();
+      }).catch(() => {});
+    }, { rootMargin: '900px 0px' });
+    near.observe(area);
+  }
+</script>

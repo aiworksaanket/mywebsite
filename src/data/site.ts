@@ -19,6 +19,9 @@ const allNav = [
   { label: 'Clients success', href: '/work' },
 ];
 
+/** True only while the home page opens with a dark hero (HeroGlow.astro, Hero.astro): light header text over it. */
+export const darkHero = false;
+
 export const hero = {
   before: 'Welcome to',
   brand: 'OneVisionMinds,',

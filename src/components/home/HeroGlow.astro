@@ -1,0 +1,75 @@
+---
+// The home section: the headline with the OVM mark beside it in points of light, in the look of the Grow section's
+// glowing Earth (GrowGlow.astro, markGlow.ts). Not on the page now; to bring it back, import it in src/pages/index.astro
+// in place of HeroMark.astro and set darkHero in src/data/site.ts to true.
+import { hero } from '../../data/site';
+---
+<section class="top" aria-labelledby="hero-title" data-hero>
+  <div class="top-in" data-hero-pin>
+    <div class="top-mark" data-hero-mark aria-hidden="true">
+      <!-- shown only where the 3D mark can't be drawn (no WebGL) -->
+      <svg class="top-flat" viewBox="0 0 41.2 50" data-hero-flat hidden>
+        <path d="M37.36 21.74A17.07 17.07 0 0 1 28.72 40.02M18.02 41.87A17.07 17.07 0 0 1 3.73 27.58M5.58 16.88A17.07 17.07 0 0 1 23.86 8.24" fill="none" stroke="currentColor" stroke-width="7.06" stroke-linecap="round" />
+        <circle cx="32.67" cy="12.93" r="4.6" fill="var(--signal)" />
+      </svg>
+    </div>
+    <div class="wrap top-wrap">
+      <div class="top-copy" data-hero-copy>
+        <h1 id="hero-title" class="t-hero top-title" data-hero-title>
+          {hero.before} <span class="top-brand">{hero.brand}</span> {hero.after} {hero.line2}
+        </h1>
+        <div class="top-actions" data-hero-actions>
+          <a href="/contact" class="pill pill--light">Let’s Talk</a>
+          <a href="/services" class="dotlink">Discover our services</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* The hero holds still for one screen while About slides up over it (see .is-overlap there). */
+  .top { position: relative; height: 200svh; background: var(--hero-ground); }
+  .top-in { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+  .top-mark, .top-mark :global(canvas) { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; }
+  .top-flat { position: absolute; right: var(--gutter); top: 50%; height: min(62%, 40vw); width: auto; transform: translateY(-46%); color: var(--white); }
+  .top-flat[hidden] { display: none; }
+  .top-wrap { position: relative; height: 100%; display: flex; align-items: flex-end; padding-bottom: clamp(1.75rem, 8svh, 5rem); }
+  .top-copy { width: min(46%, 640px); display: grid; gap: var(--s4); }
+  .top-title { max-width: none; line-height: 1.05; font-size: min(var(--t-hero), 8.4svh); color: var(--blue-soft); }
+  .top-brand, .top .dotlink { color: var(--white); }
+  .top-actions { display: flex; align-items: center; gap: var(--s3) var(--s4); flex-wrap: wrap; }
+  @media (max-width: 900px) and (max-aspect-ratio: 7/5) {
+    .top-copy { width: 100%; gap: var(--s3); }
+    .top-title { font-size: min(clamp(2.1rem, 9.25vw, 3.25rem), 6.2svh); max-width: 11em; }
+    .top-actions { gap: var(--s2) var(--s3); }
+    .top-flat { right: 50%; top: 27%; height: 34%; transform: translate(50%, -40%); }
+  }
+</style>
+
+<script>
+  import { gsap, ScrollTrigger, reduceMotion, splitReveal, onRevealed } from '../../scripts/motion';
+  const reduce = reduceMotion();
+  splitReveal('[data-hero-title]', { immediate: true });
+  if (!reduce) {
+    const acts = document.querySelectorAll('[data-hero-actions] > *');
+    gsap.set(acts, { y: 40, opacity: 0 });
+    onRevealed(() => gsap.to(acts, { y: 0, opacity: 1, duration: 0.9, ease: 'power3.out', stagger: 0.1, delay: 0.65, clearProps: 'transform,opacity' }));
+  }
+
+  const area = document.querySelector<HTMLElement>('[data-hero]')!;
+  const host = document.querySelector<HTMLElement>('[data-hero-mark]')!;
+  const copy = document.querySelector<HTMLElement>('[data-hero-copy]')!;
+  import('../../scripts/markGlow')
+    .then(({ mountMarkGlow }) => {
+      const mark = mountMarkGlow(host, { copy, area, reduce });
+      const track = (p: number) => { mark.open(p); mark.live(p < 0.995); }; // 1 = About covers the hero
+      ScrollTrigger.create({
+        trigger: area, start: 'top top', end: () => `+=${window.innerHeight}`, invalidateOnRefresh: true,
+        onUpdate: (self) => track(self.progress),
+        onRefresh: (self) => track(self.progress),
+      });
+      onRevealed(() => mark.start());
+    })
+    .catch(() => document.querySelector('[data-hero-flat]')?.removeAttribute('hidden'));
+</script>

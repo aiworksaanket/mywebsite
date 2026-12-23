@@ -29,6 +29,7 @@
   --line: #e4e4df;
   --signal: #ff4a1c;         /* signal red accent */
   /* particle scenes: same values as src/styles/palette.ts */
+  --hero-ground: #08090d;   /* home page's first screen and the header over it */
   --night: #08090d;
   --silver: #d6d9df;
   --steel: #9299a4;

@@ -1,0 +1,67 @@
+---
+// The home section: the headline on white, then a full-screen dark band with the O of the OVM mark woven from silk (silk3d.ts).
+// Not on the page now; to bring it back, import it in src/pages/index.astro in place of HeroMark.astro and give About overlap={false}.
+import { hero } from '../../data/site';
+---
+<section class="top" aria-labelledby="hero-title">
+  <div class="wrap top-content">
+    <h1 id="hero-title" class="t-hero top-title" data-hero-title>
+      <span class="top-line">{hero.before} <span class="blue">{hero.brand}</span> {hero.after}</span>{' '}
+      <span class="top-line">{hero.line2}</span>
+    </h1>
+    <div class="top-actions" data-hero-actions>
+      <a href="/contact" class="pill">Let’s Talk</a>
+      <a href="/services" class="dotlink">Discover our services</a>
+    </div>
+  </div>
+  <div class="top-band" data-band aria-hidden="true">
+    <div class="top-silk" data-silk></div>
+    <!-- shown only where the live one can't be drawn (no WebGL) -->
+    <svg class="top-flat" viewBox="0 0 41.2 50" data-silk-flat hidden>
+      <path d="M37.36 21.74A17.07 17.07 0 0 1 28.72 40.02M18.02 41.87A17.07 17.07 0 0 1 3.73 27.58M5.58 16.88A17.07 17.07 0 0 1 23.86 8.24" fill="none" stroke="currentColor" stroke-width="7.06" stroke-linecap="round" />
+      <circle cx="32.67" cy="12.93" r="4.6" fill="var(--signal)" />
+    </svg>
+  </div>
+</section>
+
+<style>
+  .top { position: relative; background: var(--white); }
+  .top-content {
+    min-height: min(68svh, 680px);
+    display: grid; align-content: center; gap: var(--s4);
+    padding-top: calc(var(--header-h) + var(--s5)); padding-bottom: var(--s5);
+  }
+  /* Two set lines on wide screens, sized to fit the measure; natural wrapping on small ones. */
+  .top-title { max-width: none; font-size: min(var(--t-hero), 4.45vw); }
+  .top-line { display: block; white-space: nowrap; }
+  .top-actions { display: flex; align-items: center; gap: var(--s4); flex-wrap: wrap; }
+  .top-band { position: relative; height: 100svh; overflow: hidden; background: var(--night); }
+  .top-silk, .top-silk :global(canvas) { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+  .top-flat { position: absolute; left: 50%; top: 50%; height: 70%; transform: translate(-50%, -50%); color: var(--white); }
+  .top-flat[hidden] { display: none; }
+  @media (max-width: 900px) and (max-aspect-ratio: 7/5) {
+    .top-band { height: min(92vw, 70svh); }
+  }
+  @media (max-width: 700px) {
+    .top-content { min-height: 0; padding-top: calc(var(--header-h) + var(--s4)); }
+    .top-title { font-size: clamp(2.1rem, 9.25vw, 2.6rem); max-width: 21ch; }
+    .top-line { display: inline; white-space: normal; }
+    .top-actions { gap: var(--s3); }
+  }
+</style>
+
+<script>
+  import { gsap, reduceMotion, splitReveal, onRevealed } from '../../scripts/motion';
+  const reduce = reduceMotion();
+  splitReveal('[data-hero-title]', { immediate: true });
+  if (!reduce) {
+    const acts = document.querySelectorAll('[data-hero-actions] > *');
+    gsap.set(acts, { y: 40, opacity: 0 });
+    onRevealed(() => gsap.to(acts, { y: 0, opacity: 1, duration: 0.9, ease: 'power3.out', stagger: 0.1, delay: 0.65, clearProps: 'transform,opacity' }));
+  }
+  const host = document.querySelector<HTMLElement>('[data-silk]')!;
+  import('../../scripts/silk3d')
+    .then(({ mountSilk }) => mountSilk(host, { reduce }))
+    .then((silk) => onRevealed(() => silk.start()))
+    .catch(() => { host.replaceChildren(); document.querySelector('[data-silk-flat]')?.removeAttribute('hidden'); });
+</script>
