@@ -5,6 +5,7 @@ const year = new Date().getFullYear();
 ---
 <footer class="ftr">
   <a href="/contact" class="ftr-top" data-cursor="Contact us" aria-label="Let’s Talk: contact us">
+    <span class="ftr-grain" aria-hidden="true"><canvas data-ftr-dots></canvas></span>
     <span class="ftr-big" aria-hidden="true" data-ftr-big>
       {Array.from('Let’s Talk').map((ch) => <span class="ftr-ch">{ch === ' ' ? ' ' : ch}</span>)}
     </span>
@@ -39,6 +40,9 @@ const year = new Date().getFullYear();
     /* the last 2px are white, so no line of charcoal shows under the strip on part-pixel heights */
     background: linear-gradient(var(--blue) calc(100% - 2px), var(--white) 0);
   }
+  /* The field of dots behind the words (src/scripts/talkDots.ts). */
+  .ftr-grain, .ftr-grain canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; pointer-events: none; }
+  .ftr-grain { clip-path: inset(0 0 2px); }
   .ftr-big {
     /* The baseline sits exactly on the dark panel's bottom edge (the top of the white strip):
        flat letter bottoms (L, T, l, k) end on the edge with no gap, and only the rounded
@@ -75,12 +79,17 @@ const year = new Date().getFullYear();
 
 <script>
   import { gsap, reduceMotion } from '../scripts/motion';
+  import { mountTalkDots } from '../scripts/talkDots';
+  const reduce = reduceMotion();
   const chars = document.querySelectorAll('[data-ftr-big] .ftr-ch');
-  if (chars.length && !reduceMotion()) {
+  if (chars.length && !reduce) {
     gsap.set(chars, { yPercent: 110 });
     gsap.to(chars, {
       yPercent: 0, duration: 1.2, ease: 'power3.out', stagger: 0.05,
       scrollTrigger: { trigger: '[data-ftr-big]', start: 'top bottom-=10%', once: true },
     });
   }
+
+  const dots = document.querySelector<HTMLCanvasElement>('[data-ftr-dots]');
+  if (dots) mountTalkDots(dots, { area: dots.closest<HTMLElement>('.ftr-top')!, reduce });
 </script>
